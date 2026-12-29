@@ -60,6 +60,17 @@ class PhonePlace implements Place {
   }
 }
 
+/// For entries that may go without a location: waits a moment for it, then gives null.
+Future<Fix?> soon(Future<Fix> finding, [Duration limit = const Duration(seconds: 8)]) async {
+  try {
+    return await finding.timeout(limit);
+  } on PlaceUnknown {
+    return null;
+  } on TimeoutException {
+    return null;
+  }
+}
+
 /// Metres between two places on the earth.
 double metres(double lat1, double lng1, double lat2, double lng2) {
   double rad(double d) => d * pi / 180;

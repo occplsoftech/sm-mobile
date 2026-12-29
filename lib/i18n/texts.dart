@@ -14,7 +14,7 @@ const Map<String, List<String>> texts = {
   'signInWrong': ['Wrong mobile number or PIN', 'मोबाइल नंबर किंवा पिन चुकीचा आहे', 'मोबाइल नंबर या पिन ग़लत है'],
   'tooMany': ['Too many wrong tries. Try again in 15 minutes.', 'खूप वेळा चुकले. १५ मिनिटांनी पुन्हा प्रयत्न करा.', 'बहुत बार ग़लत हुआ. 15 मिनट बाद फिर कोशिश करें.'],
   'otherPhone': ['Your account is used on another phone. Ask your Manager to release that phone.', 'तुमचे खाते दुसऱ्या फोनवर वापरात आहे. तो फोन मोकळा करण्यास मॅनेजरला सांगा.', 'आपका खाता दूसरे फ़ोन पर चल रहा है. मैनेजर से वह फ़ोन हटाने को कहें.'],
-  'notForRole': ['This app is for drivers and Maitrins. Use the web page for your work.', 'हे ॲप चालक आणि मैत्रीण यांच्यासाठी आहे. तुमच्या कामासाठी वेब पेज वापरा.', 'यह ऐप ड्राइवर और मैत्रिन के लिए है. अपने काम के लिए वेब पेज इस्तेमाल करें.'],
+  'notForRole': ['This app is for drivers, Maitrins and cleaners. Use the web page for your work.', 'हे ॲप चालक, मैत्रीण आणि स्वच्छता कर्मचारी यांच्यासाठी आहे. तुमच्या कामासाठी वेब पेज वापरा.', 'यह ऐप ड्राइवर, मैत्रिन और सफ़ाई कर्मचारी के लिए है. अपने काम के लिए वेब पेज का उपयोग करें.'],
   'noNetworkSignIn': ['No network. Signing in needs the network.', 'नेटवर्क नाही. प्रवेशासाठी नेटवर्क लागते.', 'नेटवर्क नहीं है. प्रवेश के लिए नेटवर्क चाहिए.'],
   'signInAgain': ['Please sign in again. Your saved entries are kept and will be sent.', 'पुन्हा प्रवेश करा. तुमच्या जतन केलेल्या नोंदी सुरक्षित आहेत आणि पाठवल्या जातील.', 'फिर से प्रवेश करें. आपकी सहेजी हुई प्रविष्टियाँ सुरक्षित हैं और भेजी जाएँगी.'],
   'signOut': ['Sign out', 'बाहेर पडा', 'बाहर निकलें'],
@@ -114,6 +114,53 @@ const Map<String, List<String>> texts = {
   'kStart': ['Trip started', 'फेरी सुरू केली', 'फेरी शुरू की'],
   'kDeliver': ['Pads given', 'पॅड दिले', 'पैड दिए'],
   'kNotServed': ['Pads not given', 'पॅड दिले नाहीत', 'पैड नहीं दिए'],
+  // waste collection
+  'cleaner': ['Cleaner', 'स्वच्छता कर्मचारी', 'सफ़ाई कर्मचारी'],
+  'myWaste': ['Waste collection', 'कचरा गोळा करणे', 'कचरा इकट्ठा करना'],
+  'noWork': ['You have no waste to collect now.', 'तुमच्याकडे आता कचरा गोळा करण्याचे काम नाही.', 'अभी आपके पास कचरा इकट्ठा करने का काम नहीं है.'],
+  'noWasteYet': ['Connect to the network once to load your work.', 'काम पाहण्यासाठी एकदा नेटवर्क चालू करा.', 'काम देखने के लिए एक बार नेटवर्क चालू करें.'],
+  'binsDone': ['{x} of {y} dustbins done', '{y} पैकी {x} कचरापेट्या झाल्या', '{y} में से {x} कूड़ेदान हो गए'],
+  'finishedTag': ['Done', 'पूर्ण', 'पूरा'],
+  'bin': ['Dustbin {x}', 'कचरापेटी {x}', 'कूड़ादान {x}'],
+  'scan': ['Scan QR code', 'QR कोड स्कॅन करा', 'QR कोड स्कैन करें'],
+  'aim': ['Hold the QR code of the dustbin inside the yellow frame', 'कचरापेटीवरील QR कोड पिवळ्या चौकटीत धरा', 'कूड़ेदान का QR कोड पीले चौकोर में रखें'],
+  'typeCode': ['Type the code', 'कोड टाइप करा', 'कोड टाइप करें'],
+  'codeLabel': ['The 12 letters below the QR code', 'QR कोडखालील १२ अक्षरे', 'QR कोड के नीचे के 12 अक्षर'],
+  'nextStep': ['Next', 'पुढे', 'आगे'],
+  'checking': ['Checking…', 'तपासत आहे…', 'जाँच रहे हैं…'],
+  'noScanner': ['The camera cannot be used. Type the code, or allow the camera in the phone settings.', 'कॅमेरा वापरता येत नाही. कोड टाइप करा, किंवा फोनच्या सेटिंगमध्ये कॅमेऱ्याला परवानगी द्या.', 'कैमरा इस्तेमाल नहीं हो सकता. कोड टाइप करें, या फ़ोन की सेटिंग में कैमरे की अनुमति दें.'],
+  'notLabel': ['This is not the code of a dustbin.', 'हा कचरापेटीचा कोड नाही.', 'यह कूड़ेदान का कोड नहीं है.'],
+  'wrongLabel': ['This is not the code of a dustbin of this school. Check it and try again.', 'हा कोड या शाळेच्या कचरापेटीचा नाही. तपासून पुन्हा प्रयत्न करा.', 'यह कोड इस स्कूल के कूड़ेदान का नहीं है. जाँचकर फिर कोशिश करें.'],
+  'unknownLabel': ['The phone does not know this code. It may be of another school, or the label is new. Try again with network.', 'फोनला हा कोड माहीत नाही. तो दुसऱ्या शाळेचा असेल किंवा लेबल नवीन असेल. नेटवर्क असताना पुन्हा प्रयत्न करा.', 'फ़ोन को यह कोड पता नहीं. यह दूसरे स्कूल का हो सकता है, या लेबल नया है. नेटवर्क होने पर फिर कोशिश करें.'],
+  'cancelledLabel': ["This label was cancelled. Use the dustbin's new label.", 'हे लेबल रद्द झाले आहे. कचरापेटीवरील नवीन लेबल वापरा.', 'यह लेबल रद्द हो चुका है. कूड़ेदान का नया लेबल इस्तेमाल करें.'],
+  'removedBin': ['This dustbin was removed.', 'ही कचरापेटी काढून टाकली आहे.', 'यह कूड़ादान हटा दिया गया है.'],
+  'binEntered': ['This dustbin is already entered.', 'या कचरापेटीची नोंद आधीच झाली आहे.', 'इस कूड़ेदान की प्रविष्टि पहले ही हो चुकी है.'],
+  'jobFinished': ['This work is already finished.', 'हे काम आधीच पूर्ण झाले आहे.', 'यह काम पहले ही पूरा हो चुका है.'],
+  'jobNotYours': ['This work is not with you any more.', 'हे काम आता तुमच्याकडे नाही.', 'यह काम अब आपके पास नहीं है.'],
+  'gotBags': ['Bags collected', 'कचरा घेतला', 'कचरा लिया'],
+  'noWaste': ['No waste', 'कचरा नाही', 'कचरा नहीं'],
+  'couldNot': ['Could not collect', 'कचरा घेता आला नाही', 'कचरा नहीं ले सके'],
+  'howManyBags': ['How many bags?', 'किती पिशव्या?', 'कितनी थैलियाँ?'],
+  'less': ['One less', 'एक कमी', 'एक कम'],
+  'more': ['One more', 'एक जास्त', 'एक ज़्यादा'],
+  'weight': ['Weight in kg', 'वजन, किलो', 'वज़न, किलो'],
+  'weightHelp': ['Leave empty if not weighed. Example: 1.25', 'वजन केले नसेल तर रिकामे ठेवा. उदा. 1.25', 'वज़न न किया हो तो खाली छोड़ें. जैसे 1.25'],
+  'weightWrong': ['Enter kg up to 500, for example 1.25', '५०० पर्यंत किलो लिहा, उदा. 1.25', '500 तक किलो लिखें, जैसे 1.25'],
+  'photoBags': ['Photo of the bags', 'पिशव्यांचा फोटो', 'थैलियों की फोटो'],
+  'withoutPlace': ['No location. It will be saved without it.', 'ठिकाण मिळाले नाही. त्याशिवाय जतन होईल.', 'जगह नहीं मिली. उसके बिना सहेजा जाएगा.'],
+  'bagsLine': ['{x} bags', '{x} पिशव्या', '{x} थैलियाँ'],
+  'bagLine': ['1 bag', '1 पिशवी', '1 थैली'],
+  'kgLine': ['{x} kg', '{x} किलो', '{x} किलो'],
+  'schoolDone': ['This school is finished. Take the bags to the hub.', 'या शाळेचे काम पूर्ण झाले. पिशव्या केंद्रावर घेऊन जा.', 'इस स्कूल का काम पूरा हुआ. थैलियाँ हब पर ले जाएँ.'],
+  'whyMissed': ['Why could the waste not be collected?', 'कचरा का घेता आला नाही?', 'कचरा क्यों नहीं ले सके?'],
+  'wClosed': ['The school is closed', 'शाळा बंद आहे', 'स्कूल बंद है'],
+  'wLocked': ['The washroom is locked', 'शौचालयाला कुलूप आहे', 'शौचालय में ताला है'],
+  'wBroken': ['The dustbin is broken', 'कचरापेटी खराब आहे', 'कूड़ादान ख़राब है'],
+  'wGone': ['The dustbin is not there', 'कचरापेटी जागेवर नाही', 'कूड़ादान अपनी जगह पर नहीं है'],
+  'kBags': ['Waste collected', 'कचरा घेतला', 'कचरा लिया'],
+  'kNoWaste': ['No waste in the dustbin', 'कचरापेटीत कचरा नाही', 'कूड़ेदान में कचरा नहीं'],
+  'kMissed': ['Waste not collected', 'कचरा घेतला नाही', 'कचरा नहीं लिया'],
+  'sPhotoGone': ['A photo of this entry is missing on the phone. Take it again.', 'या नोंदीचा फोटो फोनवर सापडत नाही. तो पुन्हा काढा.', 'इस प्रविष्टि की फोटो फ़ोन पर नहीं मिली. उसे फिर से लें.'],
   // answers of the server that a person can act on
   'sChanged': ['The plan of this school was changed. Look at the numbers and save again.', 'या शाळेचे नियोजन बदलले आहे. संख्या पाहा आणि पुन्हा जतन करा.', 'इस स्कूल की योजना बदली है. संख्या देखें और फिर सहेजें.'],
   'sAnswered': ['This school was already answered, perhaps by your colleague.', 'या शाळेची नोंद आधीच झाली आहे, कदाचित तुमच्या सहकाऱ्याने केली.', 'इस स्कूल की प्रविष्टि पहले ही हो चुकी है, शायद आपके साथी ने की.'],
@@ -123,6 +170,7 @@ const Map<String, List<String>> texts = {
 };
 
 const _answers = {
+  'photoGone': 'sPhotoGone',
   'Someone else changed this. Reload and try again.': 'sChanged',
   'This school is no longer waiting on this trip.': 'sAnswered',
   'The pads of this trip were already taken back.': 'sTakenBack',
@@ -130,10 +178,17 @@ const _answers = {
   'This trip is not loaded.': 'sNotLoaded',
   'Trip not found': 'sNotYours',
   'Stop not found': 'sNotYours',
+  'This is not the code of a dustbin of this school. Check it and try again.': 'wrongLabel',
+  "This label was cancelled. Use the dustbin's new label.": 'cancelledLabel',
+  'This dustbin was removed.': 'removedBin',
+  'This dustbin is already entered.': 'binEntered',
+  'This request is finished.': 'jobFinished',
+  'Request not found': 'jobNotYours',
 };
 
 /// The reasons that can be chosen. The server gets the English text, for the Manager.
 const reasons = ['rClosed', 'rNobody', 'rRefused', 'rRoad', 'rBreakdown'];
+const wasteReasons = ['wClosed', 'wLocked', 'wBroken', 'wGone'];
 
 enum Lang {
   mr('मराठी'),
@@ -164,10 +219,9 @@ class Texts extends ChangeNotifier {
 
   /// A chosen reason comes back from the server in English.
   String reason(String text) {
-    final known = reasons.where((k) => texts[k]!.first == text).firstOrNull;
+    final known = [...reasons, ...wasteReasons].where((k) => texts[k]!.first == text).firstOrNull;
     return known == null ? text : this(known);
   }
 }
 
-List<String> get reasonsShown => reasons;
 String englishReason(String key) => texts[key]!.first;

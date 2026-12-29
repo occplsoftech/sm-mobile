@@ -5,12 +5,13 @@ import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../device/photos.dart';
 import '../device/place.dart';
+import '../device/scanner.dart';
 import '../i18n/texts.dart';
 
 /// What the screens work with; tests give their own.
 class Services {
   Services(
-      {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera,
+      {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera, required this.scanner,
       required this.newId, required this.openLink, required this.phoneName, required this.appVersion, DateTime Function()? now})
       : now = now ?? DateTime.now;
 
@@ -20,6 +21,7 @@ class Services {
   final Texts t;
   final Place place;
   final Camera camera;
+  final ScannerView scanner;
   final String Function() newId;
 
   /// Calls a number or shows a place; false when the phone has no app for it.
@@ -53,6 +55,23 @@ class Live extends StatelessWidget {
 void say(BuildContext c, String text) => ScaffoldMessenger.of(c)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(duration: const Duration(seconds: 2), content: Text(text, style: const TextStyle(fontSize: 16))));
+
+/// To call the school and to find the way to it.
+List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? lat, double? lng) {
+  Future<void> open(Uri link) async {
+    final done = await s.openLink(link);
+    if (!done && c.mounted) say(c, s.t('cannotOpen'));
+  }
+
+  return [
+    if (phone != null)
+      OutlinedButton.icon(key: const Key('call'), onPressed: () => open(Uri(scheme: 'tel', path: phone)),
+          icon: const Icon(Icons.call), label: Text('${s.t('call')} $phone')),
+    if (lat != null && lng != null)
+      OutlinedButton.icon(key: const Key('directions'), onPressed: () => open(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng')),
+          icon: const Icon(Icons.directions), label: Text(s.t('directions'))),
+  ];
+}
 
 String two(int n) => '$n'.padLeft(2, '0');
 String isoDay(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';

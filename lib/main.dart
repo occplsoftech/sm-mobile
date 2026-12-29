@@ -19,6 +19,7 @@ import 'data/local_db.dart';
 import 'data/sync.dart';
 import 'device/photos.dart';
 import 'device/place.dart';
+import 'device/scanner.dart';
 import 'i18n/texts.dart';
 import 'ui/app.dart';
 import 'ui/language.dart';
@@ -56,6 +57,7 @@ Future<void> main() async {
   runApp(SmartMaitrinApp(
       Services(
           api: api, db: db, sync: sync, place: PhonePlace(), camera: PhoneCamera(photos, newId), newId: newId,
+          scanner: ({required onCode, required onFailed}) => PhoneScanner(onCode: onCode, onFailed: onFailed),
           t: Texts(Lang.values.where((l) => l.name == lang).firstOrNull ?? Lang.mr), appVersion: about.version,
           phoneName: name.length > 100 ? name.substring(0, 100) : name,
           openLink: (u) async {

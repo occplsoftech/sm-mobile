@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/local_db.dart';
+import 'collect_page.dart';
 import 'look.dart';
 import 'services.dart';
 import 'stop_page.dart';
@@ -41,7 +42,8 @@ class EntriesPage extends StatelessWidget {
         child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-              Text(t(switch (e.kind) { EntryKind.start => 'kStart', EntryKind.deliver => 'kDeliver', EntryKind.notServed => 'kNotServed' }),
+              Text(t(switch (e.kind) { EntryKind.start => 'kStart', EntryKind.deliver => 'kDeliver', EntryKind.notServed => 'kNotServed',
+                    EntryKind.bin => switch (e.body['result']) { 'COLLECTED' => 'kBags', 'NO_WASTE' => 'kNoWaste', _ => 'kMissed' } }),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
               if (e.school != null) Text(e.school!, style: const TextStyle(fontSize: 16)),
               Text(whenText(e.madeAt), style: const TextStyle(color: Look.quiet)),
@@ -50,7 +52,7 @@ class EntriesPage extends StatelessWidget {
                 Note('${t('whyRefused')}\n${t.answer(e.error ?? '')}', Tone.bad),
                 Row(spacing: 8, children: [
                   if (stop != null)
-                    Expanded(child: FilledButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => StopPage(e.tripId, stop))), child: Text(t('correct')))),
+                    Expanded(child: FilledButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => e.kind == EntryKind.bin ? CollectPage(e.tripId) : StopPage(e.tripId, stop))), child: Text(t('correct')))),
                   Expanded(child: OutlinedButton(key: Key('remove-${e.id}'), onPressed: () => _remove(c, s, e), child: Text(t('remove')))),
                 ]),
               ],

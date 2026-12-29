@@ -8,6 +8,7 @@ import '../api/models.dart';
 import '../data/local_db.dart';
 import '../device/place.dart';
 import 'look.dart';
+import 'photo_card.dart';
 import 'services.dart';
 
 /// The usual boundary of a school. The server knows the real one and decides.
@@ -171,8 +172,8 @@ class _DeliverPageState extends State<DeliverPage> {
                 : Sheet(controller: _scroll, children: [
                     number('left', _left, t('padsLeft'), t('padsLeftHelp'), _leftError),
                     number('given', _given, t('padsGiven'), t('padsGivenHelp', stop.pads, trip.perPacket), _givenError(trip, stop)),
-                    _Photo('photo', t('photoHandover'), _photos['photo'], _checked, () => _take('photo')),
-                    if (_needsReceipt) _Photo('receipt', t('photoReceipt'), _photos['receipt'], _checked, () => _take('receipt')),
+                    PhotoCard('photo', t('photoHandover'), _photos['photo'], _checked, () => _take('photo')),
+                    if (_needsReceipt) PhotoCard('receipt', t('photoReceipt'), _photos['receipt'], _checked, () => _take('receipt')),
                     _placeNote(t.call, stop),
                     FilledButton.icon(
                         key: const Key('save'), style: Look.green52, icon: const Icon(Icons.check), label: Text(t('saveDelivery')),
@@ -196,35 +197,5 @@ class _DeliverPageState extends State<DeliverPage> {
           icon: Icons.location_off_outlined, action: set ? t('openSettings') : null, onAction: () => s.place.openSettings(p)),
       TextButton(key: const Key('find'), onPressed: _find, child: Text(t('tryAgain'))),
     ]);
-  }
-}
-
-class _Photo extends StatelessWidget {
-  const _Photo(this.slot, this.label, this.path, this.checked, this.take);
-  final String slot, label;
-  final String? path;
-  final bool checked;
-  final VoidCallback take;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Services.of(context).t, missing = checked && path == null;
-    return Card(
-        shape: missing
-            ? RoundedRectangleBorder(side: BorderSide(color: Theme.of(context).colorScheme.error, width: 2), borderRadius: BorderRadius.circular(16))
-            : null,
-        child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-              Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-              if (path != null)
-                ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.file(File(path!), height: 170, fit: BoxFit.cover, cacheWidth: 800, semanticLabel: label,
-                        errorBuilder: (_, _, _) => const SizedBox(height: 60, child: Icon(Icons.image_outlined)))),
-              if (missing) Text(t('photoMissing'), style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 15)),
-              OutlinedButton.icon(key: Key('take-$slot'), onPressed: take, icon: const Icon(Icons.photo_camera_outlined),
-                  label: Text(t(path == null ? 'takePhoto' : 'takeAgain'))),
-            ])));
   }
 }

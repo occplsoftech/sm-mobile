@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:smart_maitrin/api/api_client.dart';
@@ -11,7 +12,42 @@ import 'api_client_test.dart' show MemorySecrets, json;
 const locked = 'Someone else is changing this right now. Try again.';
 
 /// The field addresses as the server has them: versions, request keys and refusals included.
+/// The label of a dustbin, as it is scanned.
+String labelText(String code) => 'SM1.$code.ABCDEFGHJKLMNPQR';
+const codes = {21: 'AAAABBBB2222', 22: 'AAAABBBB3333', 23: 'AAAABBBB4444'};
+
 class FakeServer {
+  String role = 'MAITRIN';
+
+  /// What was done at the dustbins of request 7. Number 3 (23) is not marked as fitted.
+  final Map<int, Map<String, dynamic>> bins = {21: {}, 22: {}, 23: {}};
+
+  /// The dustbins whose labels the phone is told.
+  Set<int> told = {21, 22, 23};
+  bool wasteGone = false;
+
+  Map<String, dynamic> request() {
+    final waiting = bins.entries.any((b) => b.key != 23 && b.value.isEmpty);
+    return {
+      'id': 7, 'requestNo': 'WR-2026-0007', 'udise': '27960000011', 'schoolName': 'School 11', 'address': 'Kurla, 400070', 'hubName': 'Kurla School',
+      'dueOn': '2026-12-30', 'overdue': false, 'status': waiting ? 'WAITING' : 'COLLECTED', 'opens': '08:00', 'closes': '17:00', 'lat': 19.07, 'lng': 72.88,
+      'contactName': 'Mrs. Naik', 'contactPhone': '9820000001',
+      'bins': [
+        for (final b in bins.entries)
+          if (b.key != 23 || b.value.isNotEmpty) {'binId': b.key, 'binNo': b.key - 20, 'washroom': 'Washroom ${b.key - 20}', 'result': null, ...b.value},
+      ],
+    };
+  }
+
+  Map<String, dynamic> carry() => {
+        'requests': [
+          if (!wasteGone)
+            {'request': request(), 'labels': [
+              for (final b in told) {'binId': b, 'binNo': b - 20, 'washroom': 'Washroom ${b - 20}', 'mark': '${sha256.convert(ascii.encode(codes[b]!))}'},
+            ]},
+        ],
+      };
+
   Map<String, dynamic>? startBody;
   bool online = true, pinNeeded = false, loaded = true, departed = false;
 
@@ -46,10 +82,20 @@ class FakeServer {
     if (path.startsWith('/api/app/auth/')) {
       if (pinNeeded && path.endsWith('/refresh')) return json({'message': 'Session expired'}, 401);
       final mobile = path.endsWith('/pin') ? (jsonDecode(r.body) as Map)['mobile'] : '9833300001';
-      return json({'accessToken': 'a', 'refreshToken': 'r', 'name': 'Asha', 'role': 'MAITRIN', 'mobile': mobile, 'hubName': 'Kurla'});
+      return json({'accessToken': 'a', 'refreshToken': 'r', 'name': 'Asha', 'role': role, 'mobile': mobile, 'hubName': 'Kurla'});
     }
     if (pinNeeded) return http.Response('', 401);
+    if (path.endsWith('/mine/carry')) return role == 'MAITRIN' ? json({'message': 'Not allowed'}, 403) : json(carry());
+    if (path.endsWith('/check')) {
+      final code = (jsonDecode(r.body) as Map)['label'] as String;
+      final bin = codes.entries.where((c) => labelText(c.value) == code || c.value == code).firstOrNull?.key;
+      told = {...told, ?bin};
+      const no = 'This is not the code of a dustbin of this school. Check it and try again.';
+      return bin == null ? json({'message': 'Invalid input', 'fieldErrors': {'label': no}}, 400)
+          : json({'binId': bin, 'binNo': bin - 20, 'washroom': 'Washroom ${bin - 20}'});
+    }
     if (path.endsWith('/trips')) {
+      if (role == 'CLEANER') return json({'message': 'Not allowed'}, 403);
       final now = json({'day': '2026-12-30', 'trips': [trip()], 'next': null});
       await onTrips?.call();
       return now;
@@ -86,6 +132,15 @@ class FakeServer {
       for (final m in RegExp(r'name="(\w+)"\r\n\r\n(.*?)\r\n', dotAll: true).allMatches(latin1.decode(r.bodyBytes))) m[1]!: m[2]!,
     };
     final contents = '$id $form', key = r.headers['X-Request-Key']!;
+    if (what == 'bins') {
+      if (keys.containsKey(key)) return json(request());
+      final bin = form['binId'] == null ? codes.entries.firstWhere((c) => labelText(c.value) == form['label'] || c.value == form['label']).key : int.parse(form['binId']!);
+      if (bins[bin]!.isNotEmpty) return no('This dustbin is already entered.');
+      keys[key] = contents;
+      forms.add(form);
+      bins[bin] = {'result': form['result'], 'bags': int.tryParse(form['bags'] ?? ''), 'grams': int.tryParse(form['grams'] ?? ''), 'reason': form['reason']};
+      return json(request());
+    }
     if (keys.containsKey(key)) {
       return keys[key] == contents ? json(trip(), 201) : no('This request was already used for something else. Reload and try again.');
     }

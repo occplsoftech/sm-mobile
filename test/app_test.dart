@@ -33,6 +33,17 @@ class FakeCamera implements Camera {
   Future<String?> lost() async => waiting;
 }
 
+/// Stands in for the camera view: the test reads a code by calling [onCode].
+class FakeScanner {
+  late void Function(String) onCode;
+  late VoidCallback onFailed;
+  Widget view({required void Function(String) onCode, required VoidCallback onFailed}) {
+    this.onCode = onCode;
+    this.onFailed = onFailed;
+    return const SizedBox(key: Key('camera'));
+  }
+}
+
 void main() {
   late FakeServer server;
   late LocalDb db;
@@ -40,9 +51,10 @@ void main() {
   late FakePlace place;
   late FakeCamera camera;
   late Directory dir;
+  late FakeScanner scanner;
   final links = <Uri>[];
 
-  Future<void> begin(WidgetTester w, {bool signedIn = true, Lang lang = Lang.en, double text = 1, Size size = const Size(360, 740)}) async {
+  Future<void> begin(WidgetTester w, {bool signedIn = true, Lang lang = Lang.en, String role = 'MAITRIN', double text = 1, Size size = const Size(360, 740)}) async {
     w.view.physicalSize = size;
     w.view.devicePixelRatio = 1;
     w.platformDispatcher.textScaleFactorTestValue = text;
@@ -50,7 +62,8 @@ void main() {
     addTearDown(w.platformDispatcher.clearAllTestValues);
     var n = 0;
     await w.runAsync(() async {
-      server = FakeServer();
+      server = FakeServer()..role = role;
+      scanner = FakeScanner();
       db = await memoryDb();
       dir = Directory.systemTemp.createTempSync();
       final api = server.api();
@@ -59,7 +72,7 @@ void main() {
       camera = FakeCamera(dir);
       links.clear();
       s = Services(
-          api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, phoneName: 'Redmi', appVersion: '1',
+          api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, scanner: scanner.view, phoneName: 'Redmi', appVersion: '1',
           newId: () => '00000000-0000-4000-8000-${'${n++}'.padLeft(12, '0')}', now: () => DateTime(2026, 12, 30, 9),
           openLink: (u) async {
             links.add(u);
@@ -290,6 +303,191 @@ void main() {
     expect(find.textContaining('has not loaded the pads yet'), findsOneWidget);
     expect(find.byKey(const Key('start')), findsNothing);
   });
+
+  // ---- waste
+
+  Future<void> read(WidgetTester w, String text) async {
+    scanner.onCode(text);
+    await settle(w);
+  }
+
+  testWidgets('a cleaner sees the waste work and no trips; a Maitrin only trips', (w) async {
+    await begin(w, role: 'CLEANER');
+    expect(find.text('Cleaner, Kurla'), findsOneWidget);
+    expect(find.text('Waste collection'), findsOneWidget);
+    expect(find.text('0 of 2 dustbins done'), findsOneWidget);
+    expect(find.text('My trips'), findsNothing);
+    expect(find.textContaining('No network'), findsNothing);
+  });
+
+  testWidgets('a driver without waste work reads nothing about it', (w) async {
+    await begin(w, role: 'DRIVER');
+    expect(find.text('My trips'), findsOneWidget);
+    expect(find.text('Waste collection'), findsOneWidget);
+    server.wasteGone = true;
+    await w.runAsync(s.sync.run);
+    await settle(w);
+    expect(find.text('Waste collection'), findsNothing);
+  });
+
+  testWidgets('scans a dustbin and saves its bags without network, then finishes the school', (w) async {
+    await begin(w, role: 'CLEANER');
+    server.online = false;
+    await tap(w, 'job-7');
+    await tap(w, 'scan');
+    await read(w, labelText(codes[21]!));
+    expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
+    await tap(w, 'more');
+    await tap(w, 'more');
+    await tap(w, 'less');
+    await tap(w, 'take-photo');
+    await write(w, 'kg', '1,25');
+    await tap(w, 'save');
+    expect(find.text('2 bags, 1.25 kg'), findsOneWidget);
+    expect(find.text('1 of 2 dustbins done'), findsOneWidget);
+
+    await tap(w, 'scan');
+    await read(w, labelText(codes[21]!));
+    expect(find.text('This dustbin is already entered.'), findsOneWidget);
+    await read(w, labelText(codes[22]!));
+    await tap(w, 'noWaste');
+    await tap(w, 'save');
+    expect(find.textContaining('This school is finished'), findsOneWidget);
+    expect(find.byKey(const Key('scan')), findsNothing);
+
+    server.online = true;
+    await w.runAsync(s.sync.run);
+    await settle(w);
+    expect(server.forms.map((f) => (f['result'], f['bags'], f['grams'], f['label'])),
+        [('COLLECTED', '2', '1250', labelText(codes[21]!)), ('NO_WASTE', null, null, labelText(codes[22]!))]);
+    expect(server.forms.first['takenAt'], DateTime(2026, 12, 30, 9).toUtc().toIso8601String());
+    expect((server.forms.first['lat'], server.forms.first['mocked']), ('19.0702', 'false'));
+    expect(find.text('Not sent yet'), findsNothing);
+  });
+
+  testWidgets('says what is wrong with a code, and types one instead', (w) async {
+    await begin(w, role: 'CLEANER');
+    await tap(w, 'job-7');
+    await tap(w, 'scan');
+    await read(w, 'https://example.org');
+    expect(find.text('This is not the code of a dustbin.'), findsOneWidget);
+    await read(w, labelText('ZZZZZZZZZZZZ'));
+    expect(find.textContaining('not the code of a dustbin of this school'), findsOneWidget);
+    server.online = false;
+    await read(w, labelText('YYYYYYYYYYYY'));
+    expect(find.textContaining('The phone does not know this code'), findsOneWidget);
+    scanner.onFailed();
+    await settle(w);
+    expect(find.textContaining('The camera cannot be used'), findsOneWidget);
+    await write(w, 'code', 'aaaa bbbb 3333');
+    await tap(w, 'code-next');
+    expect(find.text('Dustbin 2, Washroom 2'), findsOneWidget);
+  });
+
+  testWidgets('a label that is newer than the list of the phone is found with network', (w) async {
+    await begin(w, role: 'CLEANER');
+    server.told = {22};
+    await w.runAsync(s.sync.run);
+    await settle(w);
+    await tap(w, 'job-7');
+    await tap(w, 'scan');
+    await read(w, labelText(codes[21]!));
+    expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
+  });
+
+  testWidgets('bags need a photo and a weight that can be', (w) async {
+    await begin(w, role: 'CLEANER');
+    await tap(w, 'job-7');
+    await tap(w, 'scan');
+    await read(w, labelText(codes[21]!));
+    await write(w, 'kg', '900');
+    await tap(w, 'save');
+    expect(find.text('Take this photo'), findsOneWidget);
+    expect(find.textContaining('Enter kg up to 500'), findsOneWidget);
+    expect(s.sync.entries, isEmpty);
+  });
+
+  testWidgets('saves without a location when none is found', (w) async {
+    await begin(w, role: 'CLEANER');
+    place.fix = null;
+    await tap(w, 'job-7');
+    await tap(w, 'scan');
+    await read(w, labelText(codes[21]!));
+    expect(find.textContaining('No location'), findsOneWidget);
+    await tap(w, 'noWaste');
+    await tap(w, 'save');
+    expect(server.forms.single.containsKey('lat'), isFalse);
+  });
+
+  testWidgets('says why waste could not be collected', (w) async {
+    await begin(w, role: 'CLEANER', lang: Lang.mr);
+    await tap(w, 'job-7');
+    await tap(w, 'missed-22');
+    await tap(w, 'wLocked');
+    expect((server.forms.single['result'], server.forms.single['binId'], server.forms.single['reason']), ('NOT_COLLECTED', '22', 'The washroom is locked'));
+    expect(find.text('शौचालयाला कुलूप आहे'), findsOneWidget);
+  });
+
+  testWidgets('goes on with the dustbin when Android ended the app at the camera', (w) async {
+    await begin(w, role: 'CLEANER', signedIn: false);
+    await w.runAsync(() async {
+      camera.waiting = (File('${dir.path}/lost.jpg')..writeAsBytesSync([1])).path;
+      await signIn(s.api);
+      await db.saveBinDraft('9833300001', BinDraft(requestId: 7, binId: 21, label: labelText(codes[21]!), bags: 5, kg: '3', taking: true));
+      await s.sync.open();
+      await s.sync.run();
+    });
+    await settle(w);
+    expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    await tap(w, 'save');
+    expect((server.forms.single['bags'], server.forms.single['grams']), ('5', '3000'));
+  });
+
+  testWidgets('a refused dustbin is shown with its reason and can be removed', (w) async {
+    await begin(w, role: 'CLEANER');
+    await tap(w, 'job-7');
+    await tap(w, 'scan');
+    await read(w, labelText(codes[21]!));
+    server.bins[21] = {'result': 'NO_WASTE', 'bags': 0};
+    await tap(w, 'noWaste');
+    await tap(w, 'save');
+    expect(find.textContaining('This dustbin is already entered.'), findsOneWidget);
+    await w.ensureVisible(find.text('Saved entries').first);
+    await w.tap(find.text('Saved entries').first);
+    await settle(w);
+    expect(find.text('No waste in the dustbin'), findsOneWidget);
+    expect(find.text('School 11, Dustbin 1'), findsOneWidget);
+    await tap(w, 'remove-${s.sync.entries.single.id}');
+    await tap(w, 'remove-yes');
+    expect(s.sync.entries, isEmpty);
+  });
+
+  for (final lang in Lang.values) {
+    testWidgets('waste pages fit a small phone with the largest text: ${lang.label}', (w) async {
+      await begin(w, role: 'CLEANER', lang: lang, text: 2, size: const Size(320, 568));
+      server.online = false;
+      await tap(w, 'job-7');
+      await tap(w, 'missed-22');
+      await tap(w, 'wGone');
+      await w.pump(const Duration(seconds: 3));
+      await settle(w);
+      await tap(w, 'type');
+      await write(w, 'code', 'AAAABBBB2222');
+      await tap(w, 'to-scan');
+      await read(w, labelText(codes[21]!));
+      await tap(w, 'save');
+      await tap(w, 'noWaste');
+      await tap(w, 'save');
+      expect(w.takeException(), isNull);
+      await w.tap(find.byType(BackButton));
+      await settle(w);
+      expect(w.takeException(), isNull);
+      server.online = true;
+      await w.runAsync(s.sync.run);
+      await settle(w);
+    });
+  }
 
   for (final lang in Lang.values) {
     testWidgets('fits a small phone with the largest text: ${lang.label}', (w) async {
