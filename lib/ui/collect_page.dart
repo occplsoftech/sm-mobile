@@ -26,21 +26,46 @@ Map<String, dynamic> spot(Services s, Fix? fix) => {
       if (fix != null) ...{'lat': fix.lat, 'lng': fix.lng, 'accuracy': fix.accuracy, 'mocked': fix.mocked, 'locationAt': fix.at.toUtc().toIso8601String()},
     };
 
+/// Asks why the waste of a dustbin was not collected, and saves it.
+Future<Entry?> missBin(BuildContext c, Services s, WasteJob job, BinView v) {
+  final finding = soon(s.place.find());
+  return showReasons(c, s.t('whyMissed'), wasteReasons, (reason) async {
+    final body = {'result': 'NOT_COLLECTED', 'binId': v.bin.id, 'reason': reason, ...spot(s, null)}, fix = await finding;
+    final entry = Entry(
+        key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.bin, tripId: job.id, stopId: v.bin.id,
+        school: '${job.school}, ${s.t('bin', v.bin.no)}', madeAt: s.now(), body: {...spot(s, fix), ...body});
+    await s.sync.add(entry, instead: v.refused?.id);
+    return entry;
+  });
+}
+
+/// A dustbin with its number, green when it is done.
+class BinPicture extends StatelessWidget {
+  const BinPicture(this.no, {super.key, required this.done, this.width = 48});
+  final int no;
+  final bool done;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+      child: SizedBox(
+          width: width, height: width * 1.15,
+          child: Stack(children: [
+            Image.asset(done ? 'assets/bin_done.png' : 'assets/bin_todo.png', width: width, height: width * 1.15),
+            Positioned(
+                left: width * .3, top: width * .467, width: width * .4, height: width * .4,
+                child: FittedBox(child: Text('$no', style: TextStyle(fontWeight: FontWeight.w700, color: done ? Look.greenInk : Look.pinkInk)))),
+          ])));
+}
+
 /// One waste request: the school and its dustbins.
 class CollectPage extends StatelessWidget {
   const CollectPage(this.jobId, {super.key});
   final int jobId;
 
-  Future<void> _missed(BuildContext c, Services s, WasteJob job, BinView v) {
-    final finding = soon(s.place.find());
-    return showReasons(c, s.t('whyMissed'), wasteReasons, (reason) async {
-      final body = {'result': 'NOT_COLLECTED', 'binId': v.bin.id, 'reason': reason, ...spot(s, null)}, fix = await finding;
-      await s.sync.add(
-          Entry(
-              key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.bin, tripId: job.id, stopId: v.bin.id,
-              school: '${job.school}, ${s.t('bin', v.bin.no)}', madeAt: s.now(), body: {...spot(s, fix), ...body}),
-          instead: v.refused?.id);
-    });
+  Future<void> _missed(BuildContext c, Services s, WasteJob job, BinView v) async {
+    final entry = await missBin(c, s, job, v);
+    if (entry != null && c.mounted) say(c, s.t('saved'));
   }
 
   @override
@@ -71,8 +96,7 @@ class CollectPage extends StatelessWidget {
               if (finished) Note(t(bins.any((b) => b.bin.bags > 0) ? 'schoolDone' : 'schoolDoneNoBags'), Tone.good, icon: Icons.check_circle_outline)
               else ...[
                 FilledButton.icon(
-                    key: const Key('scan'), onPressed: scan, icon: const Icon(Icons.qr_code_scanner, size: 28), label: Text(t('scan')),
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(68), textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+                    key: const Key('scan'), onPressed: scan, icon: const Icon(Icons.qr_code_scanner, size: 28), label: Text(t('scan'))),
                 OutlinedButton(key: const Key('type'), onPressed: () => scan(typed: true), child: Text(t('typeCode'))),
               ],
               for (final v in bins) _bin(c, s, job, v),
@@ -86,7 +110,10 @@ class CollectPage extends StatelessWidget {
         key: Key('bin-${b.id}'),
         child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 14, children: [
+              BinPicture(b.no, done: v.done && b.result != BinResult.notCollected),
+              Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
               Text('${t('bin', b.no)}, ${b.washroom}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 if (!v.done) Tag(t('waiting'), Tone.plain)
@@ -99,6 +126,7 @@ class CollectPage extends StatelessWidget {
               if (!v.done && job.waiting)
                 Align(alignment: Alignment.centerLeft,
                     child: TextButton(key: Key('missed-${b.id}'), onPressed: () => unawaited(_missed(c, s, job, v)), child: Text(t('couldNot')))),
+              ])),
             ])));
   }
 }

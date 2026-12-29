@@ -57,7 +57,7 @@ void say(BuildContext c, String text) => ScaffoldMessenger.of(c)
   ..showSnackBar(SnackBar(duration: const Duration(seconds: 2), content: Text(text, style: const TextStyle(fontSize: 16))));
 
 /// To call the school and to find the way to it.
-List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? lat, double? lng) {
+List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? lat, double? lng, {bool short = false}) {
   Future<void> open(Uri link) async {
     final done = await s.openLink(link);
     if (!done && c.mounted) say(c, s.t('cannotOpen'));
@@ -66,7 +66,7 @@ List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? l
   return [
     if (phone != null)
       OutlinedButton.icon(key: const Key('call'), onPressed: () => open(Uri(scheme: 'tel', path: phone)),
-          icon: const Icon(Icons.call), label: Text('${s.t('call')} $phone')),
+          icon: const Icon(Icons.call), label: Text(short ? s.t('call') : '${s.t('call')} $phone')),
     if (lat != null && lng != null)
       OutlinedButton.icon(key: const Key('directions'), onPressed: () => open(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng')),
           icon: const Icon(Icons.directions), label: Text(s.t('directions'))),

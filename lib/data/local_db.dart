@@ -64,8 +64,11 @@ class Draft {
 
 /// The same for a dustbin.
 class BinDraft {
-  BinDraft({required this.requestId, required this.binId, required this.label, this.empty = false, this.bags = 1, this.kg = '', this.photo, this.taking = false});
-  final int requestId, binId, bags;
+  BinDraft({required this.requestId, required this.binId, required this.label, this.empty = false, this.bags = 0, this.kg = '', this.photo, this.taking = false});
+  final int requestId, binId;
+
+  /// 0 while nothing was chosen.
+  final int bags;
 
   /// As it was read or typed at the dustbin.
   final String label, kg;

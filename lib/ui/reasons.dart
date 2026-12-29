@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../data/local_db.dart';
 import '../i18n/texts.dart';
 import 'look.dart';
 import 'services.dart';
 
-/// Asks why something could not be done: one of the known [reasons], or in the person's own words. [save] gets it in English.
-Future<void> showReasons(BuildContext c, String title, List<String> reasons, Future<void> Function(String) save) => showModalBottomSheet<void>(
+/// Asks why something could not be done: one of the known [reasons], or in the person's own words. [save] gets it in English
+/// and makes the entry; null when the person did not answer.
+Future<Entry?> showReasons(BuildContext c, String title, List<String> reasons, Future<Entry> Function(String) save) => showModalBottomSheet<Entry>(
     context: c, isScrollControlled: true, useSafeArea: true, showDragHandle: true, builder: (_) => _Reasons(title, reasons, save));
 
 class _Reasons extends StatefulWidget {
   const _Reasons(this.title, this.reasons, this.save);
   final String title;
   final List<String> reasons;
-  final Future<void> Function(String) save;
+  final Future<Entry> Function(String) save;
 
   @override
   State<_Reasons> createState() => _ReasonsState();
@@ -31,11 +33,8 @@ class _ReasonsState extends State<_Reasons> {
   Future<void> _save(Services s, String reason) async {
     if (_saving) return;
     setState(() => _saving = true);
-    final nav = Navigator.of(context), page = context, text = s.t('saved');
-    await widget.save(reason);
-    if (!page.mounted) return;
-    say(page, text);
-    nav.pop();
+    final nav = Navigator.of(context), entry = await widget.save(reason);
+    if (mounted) nav.pop(entry);
   }
 
   @override

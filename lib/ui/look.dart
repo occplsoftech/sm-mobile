@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// The colours of the packet.
 abstract final class Look {
   static const pink = Color(0xffd4006f), pinkDark = Color(0xffa80058), green = Color(0xff118040), yellow = Color(0xffffe500);
-  static const ink = Color(0xff2b1220), quiet = Color(0xff6d4a5c), line = Color(0xffe9c6d7), page = Color(0xfffff6fa);
+  static const ink = Color(0xff2b1220), quiet = Color(0xff6d4a5c), line = Color(0xffe9c6d7), page = Colors.white, tile = Color(0xfffbf3f7), dark = Color(0xff30282c);
   static const greenSoft = Color(0xffe3f5e9), yellowSoft = Color(0xfffff6b8), pinkSoft = Color(0xffffe3f0);
   static const greenInk = Color(0xff0b5a2c), yellowInk = Color(0xff5c4600), pinkInk = Color(0xffa80058);
 
@@ -11,21 +11,25 @@ abstract final class Look {
     final scheme = ColorScheme.fromSeed(seedColor: pink).copyWith(
         primary: pink, onPrimary: Colors.white, secondary: green, onSecondary: Colors.white, surface: Colors.white, onSurface: ink,
         onSurfaceVariant: quiet, error: const Color(0xffb3001b), outline: quiet, outlineVariant: line);
-    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)));
-    const big = Size.fromHeight(52), text = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
+    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20)));
+    const big = Size.fromHeight(64), soft = Size.fromHeight(54), text = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
     return ThemeData(
         colorScheme: scheme, scaffoldBackgroundColor: page,
-        appBarTheme: const AppBarTheme(backgroundColor: pink, foregroundColor: Colors.white, elevation: 0),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: big, shape: shape, textStyle: text)),
+        appBarTheme: const AppBarTheme(
+            backgroundColor: page, foregroundColor: ink, elevation: 0, scrolledUnderElevation: 0, titleSpacing: 4,
+            titleTextStyle: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w700)),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: big, shape: shape, textStyle: text.copyWith(fontSize: 20))),
         outlinedButtonTheme: OutlinedButtonThemeData(
-            style: OutlinedButton.styleFrom(minimumSize: big, shape: shape, textStyle: text, backgroundColor: Colors.white, side: const BorderSide(color: pink))),
+            style: OutlinedButton.styleFrom(
+                minimumSize: soft, shape: shape, textStyle: text, backgroundColor: pinkSoft, foregroundColor: pinkInk, side: BorderSide.none)),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), textStyle: text)),
         inputDecorationTheme: const InputDecorationTheme(
             filled: true, fillColor: Colors.white, errorMaxLines: 4, helperMaxLines: 4,
-            border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
+            helperStyle: TextStyle(fontSize: 15, color: quiet), errorStyle: TextStyle(fontSize: 15),
+            border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(20)))),
         cardTheme: const CardThemeData(
-            color: Colors.white, elevation: 0, margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(side: BorderSide(color: line), borderRadius: BorderRadius.all(Radius.circular(16)))));
+            color: tile, elevation: 0, margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(24)))));
   }
 
   static final green52 = FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white);

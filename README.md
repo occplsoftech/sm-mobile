@@ -8,3 +8,6 @@ The server, its addresses for the app and the design are in the `school-verifica
     flutter build apk --release                                 # test server
 
 The server is fixed at build time; without `API_URL` it is the test server. `lib/data/sync.dart` holds the rules for sending.
+
+The first page shows one job, the next one (`lib/ui/work.dart` decides which). Entries are made one question at a time (`lib/ui/step_page.dart`)
+and end on a page that says what was saved and what comes next. Everything else is behind "All".

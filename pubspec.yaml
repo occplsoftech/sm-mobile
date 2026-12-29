@@ -1,7 +1,7 @@
 name: smart_maitrin
 description: "Smart Maitrin: pad delivery for drivers and Maitrins, also without network."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.13.5
@@ -34,4 +34,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/lotus.png
+    - assets/

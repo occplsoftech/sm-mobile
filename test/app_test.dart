@@ -115,9 +115,33 @@ void main() {
   }
 
   Future<void> toStop(WidgetTester w, int id) async {
-    await tap(w, 'trip-5');
     if (find.byKey(const Key('start')).evaluate().isNotEmpty) await tap(w, 'start');
+    await tap(w, 'all');
+    await tap(w, 'trip-5');
     await tap(w, 'stop-$id');
+  }
+
+  /// From the first page into the questions of the next school.
+  Future<void> toGive(WidgetTester w) async {
+    await tap(w, 'start');
+    await tap(w, 'go');
+  }
+
+  /// Answers all of them and stands before the save button.
+  Future<void> giveAll(WidgetTester w, {String left = '0'}) async {
+    await write(w, 'left', left);
+    await tap(w, 'next');
+    await tap(w, 'next');
+    await tap(w, 'take-photo');
+    await tap(w, 'next');
+    await tap(w, 'take-receipt');
+    await tap(w, 'next');
+  }
+
+  Future<void> back(WidgetTester w) async {
+    await w.tap(find.byType(BackButton));
+    await settle(w);
+    await w.pumpAndSettle();
   }
 
   testWidgets('signs in and shows the trips', (w) async {
@@ -127,6 +151,10 @@ void main() {
     await write(w, 'mobile', '9833300001');
     await write(w, 'pin', '482915');
     await tap(w, 'sign-in');
+    expect(find.text('160 पॅड'), findsOneWidget);
+    expect(find.text('2 शाळा'), findsOneWidget);
+    expect(find.text('यानंतर: School 11'), findsOneWidget);
+    await tap(w, 'all');
     expect(find.text('माझ्या फेऱ्या'), findsOneWidget);
     expect(find.text('30-12-2026'), findsOneWidget);
     expect(find.text('2 पैकी 0 शाळा पूर्ण'), findsOneWidget);
@@ -141,38 +169,63 @@ void main() {
     expect(find.text('No network. Signing in needs the network.'), findsOneWidget);
   });
 
-  testWidgets('starts the trip and delivers pads', (w) async {
+  testWidgets('starts the trip and delivers pads, one question after the other', (w) async {
     await begin(w);
-    await toStop(w, 11);
+    await tap(w, 'start');
     expect(server.departed, isTrue);
     expect(server.startBody!['takenAt'], DateTime(2026, 12, 30, 9).toUtc().toIso8601String());
+    expect(find.text('School 11'), findsOneWidget);
+    expect(find.text('80 pads, 10 packets'), findsOneWidget);
     await tap(w, 'call');
     await tap(w, 'directions');
     expect(links.map((u) => u.scheme), ['tel', 'https']);
-    await tap(w, 'give');
-    await write(w, 'left', '0');
+    await tap(w, 'go');
+    await tap(w, 'none-left');
+    expect(find.text('Pads given now'), findsOneWidget);
+    await tap(w, 'less');
+    expect(find.text('9 packets'), findsOneWidget);
+    await tap(w, 'more');
+    await tap(w, 'next');
+    expect(find.byKey(const Key('next')), findsNothing);
     await tap(w, 'take-photo');
+    await tap(w, 'next');
     await tap(w, 'take-receipt');
+    await tap(w, 'next');
     expect(find.text('At the school, 22 m away'), findsOneWidget);
     await tap(w, 'save');
     expect(server.forms.single, containsPair('givenPads', '80'));
+    expect(server.forms.single, containsPair('leftPads', '0'));
     expect(server.forms.single, containsPair('mocked', 'false'));
     expect(find.text('80 pads given, 0 were left'), findsOneWidget);
-    expect(find.byKey(const Key('give')), findsNothing);
+    expect(find.text('Sent'), findsOneWidget);
+    expect(find.text('School 12'), findsOneWidget);
+    await tap(w, 'go-on');
+    expect(find.text('School 12'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    await tap(w, 'go');
+    await giveAll(w);
+    await tap(w, 'save');
+    expect(find.textContaining('Go back to the hub'), findsOneWidget);
+    await tap(w, 'go-on');
+    expect(find.text('Your work is done'), findsOneWidget);
+    expect(find.byKey(const Key('go')), findsNothing);
   });
 
   testWidgets('delivers without network and says that it is not sent yet', (w) async {
     await begin(w);
     server.online = false;
-    await toStop(w, 11);
-    await tap(w, 'give');
-    await write(w, 'left', '0');
-    await tap(w, 'take-photo');
-    await tap(w, 'take-receipt');
+    await toGive(w);
+    await giveAll(w);
     await tap(w, 'save');
-    expect(find.text('Not sent yet'), findsOneWidget);
+    expect(find.text('Will be sent when there is network'), findsOneWidget);
+    await tap(w, 'go-on');
     expect(find.text('No network. You can go on working.'), findsOneWidget);
+    await tap(w, 'all');
+    await tap(w, 'trip-5');
+    await tap(w, 'stop-11');
+    expect(find.text('Not sent yet'), findsOneWidget);
     expect(find.text('80 pads given, 0 were left'), findsOneWidget);
+    expect(find.byKey(const Key('give')), findsNothing);
     server.online = true;
     await w.runAsync(s.sync.run);
     await settle(w);
@@ -180,41 +233,58 @@ void main() {
     expect(server.forms, hasLength(1));
   });
 
-  testWidgets('marks everything that is missing, and saves nothing', (w) async {
+  testWidgets('does not go on from a question without a right answer, and does not save without a location', (w) async {
     await begin(w);
-    await toStop(w, 11);
     place.fix = null;
-    await tap(w, 'give');
-    await write(w, 'given', '81');
-    await tap(w, 'save');
-    expect(find.text('Enter 0 to 80 pads'), findsOneWidget);
+    await toGive(w);
+    await tap(w, 'next');
     expect(find.text('Enter the pads that are left, or 0'), findsOneWidget);
-    expect(find.text('Take this photo'), findsNWidgets(2));
-    expect(find.text('Location is off. Turn it on.'), findsOneWidget);
-    await write(w, 'given', '79');
-    expect(find.text('Enter whole packets of 8'), findsOneWidget);
-    await write(w, 'given', '0');
-    expect(find.textContaining('Nothing was given'), findsOneWidget);
+    await write(w, 'left', '3');
+    await tap(w, 'next');
+    for (final (given, error) in [('81', 'Enter 0 to 80 pads'), ('79', 'Enter whole packets of 8'), ('0', 'Nothing was given')]) {
+      await write(w, 'given', given);
+      await tap(w, 'next');
+      expect(find.textContaining(error), findsWidgets);
+      expect(find.text('Pads given now'), findsOneWidget);
+    }
+    await back(w);
     await write(w, 'left', '80');
-    expect(find.textContaining('Nothing was given'), findsNothing);
-    expect(find.byKey(const Key('take-receipt')), findsNothing);
+    await tap(w, 'next');
+    await tap(w, 'next');
+    await tap(w, 'take-photo');
+    await tap(w, 'next');
+    // a school that has enough gets nothing, so there is no receipt
+    expect(find.text('Is this right?'), findsOneWidget);
+    expect(find.text('Photo of the signed receipt'), findsNothing);
+    expect(find.text('Location is off. Turn it on.'), findsOneWidget);
+    await tap(w, 'save');
     expect(s.sync.entries, isEmpty);
     place.fix = Fix(lat: 19.08, lng: 72.88, accuracy: 10, at: DateTime(2026));
     await tap(w, 'find');
     expect(find.textContaining('1112 m from the school'), findsOneWidget);
+    await tap(w, 'save');
+    expect(server.forms.single, containsPair('givenPads', '0'));
   });
 
-  testWidgets('keeps what was filled in when the page is left', (w) async {
+  testWidgets('goes back question by question and keeps what was filled in when the page is left', (w) async {
     await begin(w);
-    await toStop(w, 11);
-    await tap(w, 'give');
+    await toGive(w);
     await write(w, 'left', '16');
+    await tap(w, 'next');
+    await tap(w, 'next');
     await tap(w, 'take-photo');
-    await w.tap(find.byType(BackButton));
-    await settle(w);
-    await tap(w, 'give');
-    expect(find.text('16'), findsOneWidget);
+    await back(w);
+    expect(find.text('Pads given now'), findsOneWidget);
+    await back(w);
+    await back(w);
+    expect(find.byKey(const Key('go')), findsOneWidget);
+    await tap(w, 'go');
+    expect(find.text('Photo of the signed receipt'), findsOneWidget);
+    await back(w);
     expect(find.text('Take again'), findsOneWidget);
+    await back(w);
+    await back(w);
+    expect(find.text('16'), findsOneWidget);
   });
 
   testWidgets('goes on with the picture when Android ended the app at the camera', (w) async {
@@ -227,8 +297,23 @@ void main() {
       await s.sync.run();
     });
     await settle(w);
-    expect(find.text('72'), findsOneWidget);
+    expect(find.text('Photo of the handover'), findsOneWidget);
     expect(find.text('Take again'), findsOneWidget);
+    await tap(w, 'next');
+    await tap(w, 'take-receipt');
+    await tap(w, 'next');
+    expect(find.text('72 pads, 9 packets'), findsOneWidget);
+  });
+
+  testWidgets('a school that could not be served from its first question', (w) async {
+    await begin(w);
+    await toGive(w);
+    await tap(w, 'not-served');
+    await tap(w, 'rClosed');
+    expect(server.stops[11]!['reason'], 'School is closed');
+    expect(find.text('Pads not given: School is closed'), findsOneWidget);
+    await tap(w, 'go-on');
+    expect(find.text('School 12'), findsOneWidget);
   });
 
   testWidgets('says why a school was not served, and can still give pads later', (w) async {
@@ -247,18 +332,20 @@ void main() {
 
   testWidgets('a refused entry is shown with its reason, is filled in again and corrected', (w) async {
     await begin(w);
-    await toStop(w, 11);
-    await tap(w, 'give');
-    await write(w, 'left', '8');
-    await tap(w, 'take-photo');
-    await tap(w, 'take-receipt');
+    await toGive(w);
+    await giveAll(w, left: '8');
     server.refuseWith = 'Something the app does not know';
     await tap(w, 'save');
     expect(find.textContaining('Something the app does not know'), findsOneWidget);
+    expect(find.text('Saved'), findsNothing);
     server.refuseWith = null;
+    await tap(w, 'go-on');
+    expect(find.textContaining('Something the app does not know'), findsOneWidget);
     await tap(w, 'give');
     expect(find.text('8'), findsOneWidget);
-    expect(find.text('Take again'), findsNWidgets(2));
+    for (var i = 0; i < 4; i++) {
+      await tap(w, 'next');
+    }
     await tap(w, 'save');
     expect(s.sync.entries, isEmpty);
     expect(server.forms, hasLength(1));
@@ -267,10 +354,7 @@ void main() {
   testWidgets('does not sign out while entries wait', (w) async {
     await begin(w);
     server.online = false;
-    await tap(w, 'trip-5');
     await tap(w, 'start');
-    await w.tap(find.byType(BackButton));
-    await settle(w);
     await tap(w, 'menu');
     await w.tap(find.text('Sign out'));
     await settle(w);
@@ -299,9 +383,22 @@ void main() {
     server.loaded = false;
     await w.runAsync(s.sync.run);
     await settle(w);
-    await tap(w, 'trip-5');
     expect(find.textContaining('has not loaded the pads yet'), findsOneWidget);
     expect(find.byKey(const Key('start')), findsNothing);
+    server.loaded = true;
+    await tap(w, 'update');
+    expect(find.byKey(const Key('start')), findsOneWidget);
+  });
+
+  testWidgets('a driver goes on with waste while the pads are not loaded, and starts the trip first when they are', (w) async {
+    await begin(w, role: 'DRIVER');
+    expect(find.byKey(const Key('start')), findsOneWidget);
+    expect(find.text('0/3'), findsOneWidget);
+    server.loaded = false;
+    await w.runAsync(s.sync.run);
+    await settle(w);
+    expect(find.text('Start work'), findsOneWidget);
+    expect(find.text('2 dustbins'), findsOneWidget);
   });
 
   // ---- waste
@@ -313,7 +410,9 @@ void main() {
 
   testWidgets('a cleaner sees the waste work and no trips; a Maitrin only trips', (w) async {
     await begin(w, role: 'CLEANER');
-    expect(find.text('Cleaner, Kurla'), findsOneWidget);
+    expect(find.text('Hello, Cleaner'), findsOneWidget);
+    expect(find.text('School 11'), findsOneWidget);
+    await tap(w, 'all');
     expect(find.text('Waste collection'), findsOneWidget);
     expect(find.text('0 of 2 dustbins done'), findsOneWidget);
     expect(find.text('My trips'), findsNothing);
@@ -322,6 +421,7 @@ void main() {
 
   testWidgets('a driver without waste work reads nothing about it', (w) async {
     await begin(w, role: 'DRIVER');
+    await tap(w, 'all');
     expect(find.text('My trips'), findsOneWidget);
     expect(find.text('Waste collection'), findsOneWidget);
     server.wasteGone = true;
@@ -333,27 +433,36 @@ void main() {
   testWidgets('scans a dustbin and saves its bags without network, then finishes the school', (w) async {
     await begin(w, role: 'CLEANER');
     server.online = false;
-    await tap(w, 'job-7');
-    await tap(w, 'scan');
+    await tap(w, 'go');
     await read(w, labelText(codes[21]!));
     expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
+    await tap(w, 'next'); // nothing was chosen
+    expect(find.text('How many bags?'), findsOneWidget);
+    await tap(w, 'bags-6');
     await tap(w, 'more');
-    await tap(w, 'more');
-    await tap(w, 'less');
+    expect(find.text('7'), findsOneWidget);
+    await tap(w, 'bags-2');
+    await tap(w, 'next');
     await tap(w, 'take-photo');
+    await tap(w, 'next');
     await write(w, 'kg', '1,25');
+    await tap(w, 'next');
+    expect(find.text('1.25 kg'), findsOneWidget);
     await tap(w, 'save');
     expect(find.text('2 bags, 1.25 kg'), findsOneWidget);
-    expect(find.text('1 of 2 dustbins done'), findsOneWidget);
+    expect(find.text('Will be sent when there is network'), findsOneWidget);
 
-    await tap(w, 'scan');
+    await tap(w, 'go-on'); // the next dustbin: the camera again
+    expect(find.text('2 bags, 1.25 kg'), findsOneWidget);
     await read(w, labelText(codes[21]!));
     expect(find.text('This dustbin is already entered.'), findsOneWidget);
     await read(w, labelText(codes[22]!));
     await tap(w, 'noWaste');
+    await tap(w, 'next');
     await tap(w, 'save');
     expect(find.text('This school is finished. Take the bags to the hub.'), findsOneWidget);
-    expect(find.byKey(const Key('scan')), findsNothing);
+    await tap(w, 'go-on');
+    expect(find.text('Your work is done'), findsOneWidget);
 
     server.online = true;
     await w.runAsync(s.sync.run);
@@ -367,8 +476,7 @@ void main() {
 
   testWidgets('says what is wrong with a code, and types one instead', (w) async {
     await begin(w, role: 'CLEANER');
-    await tap(w, 'job-7');
-    await tap(w, 'scan');
+    await tap(w, 'go');
     await read(w, 'https://example.org');
     expect(find.text('This is not the code of a dustbin.'), findsOneWidget);
     await read(w, labelText('ZZZZZZZZZZZZ'));
@@ -389,47 +497,55 @@ void main() {
     server.told = {22};
     await w.runAsync(s.sync.run);
     await settle(w);
-    await tap(w, 'job-7');
-    await tap(w, 'scan');
+    await tap(w, 'go');
     await read(w, labelText(codes[21]!));
     expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
   });
 
   testWidgets('bags need a photo and a weight that can be', (w) async {
     await begin(w, role: 'CLEANER');
-    await tap(w, 'job-7');
-    await tap(w, 'scan');
+    await tap(w, 'go');
     await read(w, labelText(codes[21]!));
+    await tap(w, 'bags-1');
+    await tap(w, 'next');
+    expect(find.byKey(const Key('next')), findsNothing);
+    await tap(w, 'take-photo');
+    await tap(w, 'next');
     await write(w, 'kg', '900');
-    await tap(w, 'save');
-    expect(find.text('Take this photo'), findsOneWidget);
+    await tap(w, 'next');
     expect(find.textContaining('Enter kg up to 500'), findsOneWidget);
-    expect(s.sync.entries, isEmpty);
+    await write(w, 'kg', '');
+    await tap(w, 'next');
+    expect(find.text('Not weighed'), findsOneWidget);
+    await tap(w, 'save');
+    expect((server.forms.single['bags'], server.forms.single.containsKey('grams')), ('1', false));
   });
 
   testWidgets('saves without a location when none is found', (w) async {
     await begin(w, role: 'CLEANER');
     place.fix = null;
-    await tap(w, 'job-7');
-    await tap(w, 'scan');
+    await tap(w, 'go');
     await read(w, labelText(codes[21]!));
-    expect(find.textContaining('No location'), findsOneWidget);
     await tap(w, 'noWaste');
+    await tap(w, 'next');
+    expect(find.textContaining('No location'), findsOneWidget);
     await tap(w, 'save');
     expect(server.forms.single.containsKey('lat'), isFalse);
   });
 
   testWidgets('says why waste could not be collected', (w) async {
     await begin(w, role: 'CLEANER', lang: Lang.mr);
-    await tap(w, 'job-7');
+    await tap(w, 'go');
+    await tap(w, 'missed');
     await tap(w, 'missed-22');
     await tap(w, 'wLocked');
     expect((server.forms.single['result'], server.forms.single['binId'], server.forms.single['reason']), ('NOT_COLLECTED', '22', 'The washroom is locked'));
-    expect(find.text('शौचालयाला कुलूप आहे'), findsOneWidget);
+    expect(find.text('कचरापेटी 2: शौचालयाला कुलूप आहे'), findsOneWidget);
   });
 
   testWidgets('does not send anybody to the hub without bags', (w) async {
     await begin(w, role: 'CLEANER');
+    await tap(w, 'all');
     await tap(w, 'job-7');
     for (final b in [21, 22]) {
       await tap(w, 'missed-$b');
@@ -449,20 +565,23 @@ void main() {
     });
     await settle(w);
     expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget);
+    expect(find.text('Take again'), findsOneWidget);
+    await tap(w, 'next');
+    await tap(w, 'next');
     await tap(w, 'save');
     expect((server.forms.single['bags'], server.forms.single['grams']), ('5', '3000'));
   });
 
   testWidgets('a refused dustbin is shown with its reason and can be removed', (w) async {
     await begin(w, role: 'CLEANER');
-    await tap(w, 'job-7');
-    await tap(w, 'scan');
+    await tap(w, 'go');
     await read(w, labelText(codes[21]!));
     server.bins[21] = {'result': 'NO_WASTE', 'bags': 0};
     await tap(w, 'noWaste');
+    await tap(w, 'next');
     await tap(w, 'save');
     expect(find.textContaining('This dustbin is already entered.'), findsOneWidget);
+    await tap(w, 'go-on');
     await w.ensureVisible(find.text('Saved entries').first);
     await w.tap(find.text('Saved entries').first);
     await settle(w);
@@ -477,43 +596,60 @@ void main() {
     testWidgets('waste pages fit a small phone with the largest text: ${lang.label}', (w) async {
       await begin(w, role: 'CLEANER', lang: lang, text: 2, size: const Size(320, 568));
       server.online = false;
-      await tap(w, 'job-7');
-      await tap(w, 'missed-22');
-      await tap(w, 'wGone');
-      await w.pump(const Duration(seconds: 3));
-      await settle(w);
-      await tap(w, 'type');
+      await tap(w, 'go');
+      await tap(w, 'to-type');
       await write(w, 'code', 'AAAABBBB2222');
       await tap(w, 'to-scan');
+      await read(w, 'nothing');
       await read(w, labelText(codes[21]!));
-      await tap(w, 'save');
-      await tap(w, 'noWaste');
+      await tap(w, 'bags-6');
+      await tap(w, 'next');
+      await tap(w, 'take-photo');
+      await tap(w, 'next');
+      await write(w, 'kg', '900');
+      await tap(w, 'next');
+      await write(w, 'kg', '12.345');
+      await tap(w, 'next');
       await tap(w, 'save');
       expect(w.takeException(), isNull);
-      await w.tap(find.byType(BackButton));
-      await settle(w);
+      await tap(w, 'go-on');
+      await tap(w, 'missed');
+      await tap(w, 'wGone');
+      await tap(w, 'go-on');
+      await tap(w, 'all');
+      await tap(w, 'job-7');
       expect(w.takeException(), isNull);
       server.online = true;
       await w.runAsync(s.sync.run);
       await settle(w);
     });
-  }
 
-  for (final lang in Lang.values) {
     testWidgets('fits a small phone with the largest text: ${lang.label}', (w) async {
       await begin(w, lang: lang, text: 2, size: const Size(320, 568));
       server.online = false;
-      await toStop(w, 11);
+      await toGive(w);
+      await tap(w, 'next');
       await tap(w, 'not-served');
       await tap(w, 'rOther');
       await tap(w, 'rRoad');
-      await w.pump(const Duration(seconds: 3)); // the message at the bottom goes
-      await settle(w);
-      await tap(w, 'give');
+      await tap(w, 'go-on');
+      await tap(w, 'go');
+      await write(w, 'left', '0');
+      await tap(w, 'next');
+      await write(w, 'given', '79');
+      await tap(w, 'next');
+      await write(w, 'given', '72');
+      await tap(w, 'next');
+      await tap(w, 'take-photo');
+      await tap(w, 'next');
+      await tap(w, 'take-receipt');
+      await tap(w, 'next');
       await tap(w, 'save');
       expect(w.takeException(), isNull);
-      await w.tap(find.byType(BackButton));
-      await settle(w);
+      await tap(w, 'go-on');
+      await tap(w, 'all');
+      await tap(w, 'trip-5');
+      await tap(w, 'stop-11');
       expect(w.takeException(), isNull);
       server.online = true;
       await w.runAsync(s.sync.run);

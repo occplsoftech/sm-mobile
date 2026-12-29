@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../data/local_db.dart';
 import '../data/sync.dart';
+import 'all_page.dart';
 import 'home_page.dart';
 import 'look.dart';
 import 'services.dart';
@@ -37,9 +38,7 @@ class TripPage extends StatelessWidget {
                   if (trip.loaded && !out)
                     FilledButton.icon(
                         key: const Key('start'), style: Look.green52, icon: const Icon(Icons.play_arrow), label: Text(t('startTrip')),
-                        onPressed: () => s.sync.add(Entry(
-                            key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.start, tripId: trip.id, madeAt: s.now(),
-                            body: {'takenAt': s.now().toUtc().toIso8601String()}))),
+                        onPressed: () => startTrip(s, trip)),
                   if (out && left > 0) Tag(t('started'), Tone.good),
                   if (out && left == 0) Note(t('allDone'), Tone.good, icon: Icons.check_circle_outline),
                   for (final stop in trip.stops) _StopRow(trip, s.sync.view(stop)),
@@ -47,6 +46,9 @@ class TripPage extends StatelessWidget {
                 ])));
       });
 }
+
+Future<void> startTrip(Services s, Trip trip) => s.sync.add(Entry(
+    key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.start, tripId: trip.id, madeAt: s.now(), body: {'takenAt': s.now().toUtc().toIso8601String()}));
 
 class _Line extends StatelessWidget {
   const _Line(this.name, this.value);

@@ -59,16 +59,22 @@ class StopPage extends StatelessWidget {
                       key: const Key('give'), icon: const Icon(Icons.volunteer_activism), label: Text(t('givePads')),
                       onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => DeliverPage(tripId: trip.id, stopId: stop.id)))),
                   if (view.status == StopStatus.waiting)
-                    OutlinedButton(key: const Key('not-served'), onPressed: () => showNotServed(c, s, trip, stop, view.refused?.id), child: Text(t('markNotServed'))),
+                    OutlinedButton(key: const Key('not-served'), onPressed: () async {
+                      final entry = await showNotServed(c, s, trip, stop, view.refused?.id);
+                      if (entry != null && c.mounted) say(c, t('saved'));
+                    }, child: Text(t('markNotServed'))),
                 ],
               ],
             ]));
       });
 }
 
-Future<void> showNotServed(BuildContext c, Services s, Trip trip, Stop stop, int? instead) => showReasons(c, s.t('whyNot'), reasons, (reason) => s.sync.add(
-    Entry(
-        key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.notServed, tripId: trip.id, stopId: stop.id, school: stop.name, madeAt: s.now(), body: {
-          'reason': reason, 'tripVersion': trip.version, 'plannedPads': stop.pads, 'takenAt': s.now().toUtc().toIso8601String(),
-        }),
-    instead: instead));
+/// Asks why a school got no pads, and saves it.
+Future<Entry?> showNotServed(BuildContext c, Services s, Trip trip, Stop stop, int? instead) => showReasons(c, s.t('whyNot'), reasons, (reason) async {
+      final entry = Entry(
+          key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.notServed, tripId: trip.id, stopId: stop.id, school: stop.name, madeAt: s.now(), body: {
+        'reason': reason, 'tripVersion': trip.version, 'plannedPads': stop.pads, 'takenAt': s.now().toUtc().toIso8601String(),
+      });
+      await s.sync.add(entry, instead: instead);
+      return entry;
+    });
