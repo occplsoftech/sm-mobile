@@ -132,6 +132,7 @@ void main() {
     await begin(w);
     await toStop(w, 11);
     expect(server.departed, isTrue);
+    expect(server.startBody!['takenAt'], DateTime(2026, 12, 30, 9).toUtc().toIso8601String());
     await tap(w, 'call');
     await tap(w, 'directions');
     expect(links.map((u) => u.scheme), ['tel', 'https']);

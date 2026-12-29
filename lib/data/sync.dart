@@ -149,7 +149,7 @@ class Sync extends ChangeNotifier {
 
   Future<void> _sendOne(String who, Entry e) async {
     final Object? answer = switch (e.kind) {
-      EntryKind.start => await api.post('/api/smart/field/trips/${e.tripId}/start'),
+      EntryKind.start => await api.post('/api/smart/field/trips/${e.tripId}/start', e.body),
       EntryKind.notServed => await api.post('/api/smart/field/stops/${e.stopId}/not-served', e.body),
       EntryKind.deliver => await api.postForm('/api/smart/field/stops/${e.stopId}/deliver',
           {for (final f in e.body.entries) if (f.value != null) f.key: '${f.value}'}, e.photos, key: e.key),

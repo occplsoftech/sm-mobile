@@ -12,6 +12,7 @@ const locked = 'Someone else is changing this right now. Try again.';
 
 /// The field addresses as the server has them: versions, request keys and refusals included.
 class FakeServer {
+  Map<String, dynamic>? startBody;
   bool online = true, pinNeeded = false, loaded = true, departed = false;
 
   /// The next change is saved but its answer never arrives.
@@ -68,6 +69,7 @@ class FakeServer {
   http.Response _change(http.Request r, int id) {
     final what = r.url.pathSegments.last;
     if (what == 'start') {
+      startBody = jsonDecode(r.body) as Map<String, dynamic>;
       departed = true;
       return json(trip());
     }
