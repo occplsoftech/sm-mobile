@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../api/models.dart';
 import '../config.dart';
@@ -10,7 +9,7 @@ import 'all_page.dart';
 import 'bin_page.dart';
 import 'deliver_page.dart';
 import 'entries_page.dart';
-import 'language.dart';
+import 'frame.dart';
 import 'look.dart';
 import 'scan_page.dart';
 import 'services.dart';
@@ -76,13 +75,6 @@ class _HomePageState extends State<HomePage> {
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BinPage(jobId: d.requestId, binId: d.binId, label: d.label, atPhoto: true))));
   }
 
-  Future<void> _signOut(Services s) async {
-    if (s.sync.entries.isNotEmpty) return say(context, s.t('signOutWait'));
-    final leaving = s.api.signOut();
-    await leaving;
-    s.sync.clear();
-  }
-
   void _open(Widget page) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
 
   @override
@@ -90,61 +82,34 @@ class _HomePageState extends State<HomePage> {
         final t = s.t, sync = s.sync, who = s.api.person, today = isoDay(s.now()), work = todo(sync, today);
         final (done, all) = progress(sync, today);
         final now = work.firstOrNull, after = work.skip(1).where((w) => w.school != null).firstOrNull;
+        final next = !sync.hasTrips ? null : sync.trips?.all.where((x) => x.day.compareTo(today) > 0).firstOrNull;
         final empty = (!sync.hasTrips || sync.trips == null) && (!sync.hasWaste || sync.waste == null);
-        return AnnotatedRegion(
-            value: SystemUiOverlayStyle.dark,
-            child: Scaffold(
-                body: SafeArea(
-                    child: Column(children: [
-              Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 4, 6),
-                  child: Row(children: [
-                    Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${t('hello')}, ${t(switch (who?.role) { 'DRIVER' => 'driver', 'CLEANER' => 'cleaner', _ => 'maitrin' })}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Look.quiet)),
-                      Text(who?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                    ])),
-                    if (all > 0) _Ring(done, all, t('workDone', done, all)),
-                    PopupMenuButton<VoidCallback>(key: const Key('menu'), onSelected: (f) => f(), itemBuilder: (_) => [
-                          PopupMenuItem(value: () => showDialog<void>(context: c, builder: (_) => AlertDialog(title: Text(t('language')), content: const LanguageChoice())),
-                              child: Text(t('language'))),
-                          PopupMenuItem(value: () => _open(const EntriesPage()), child: Text(t('entries'))),
-                          PopupMenuItem(value: () => _signOut(s), child: Text(t('signOut'))),
-                        ]),
-                  ])),
-              Expanded(
-                  child: RefreshIndicator(
-                      onRefresh: sync.run,
-                      child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                          child: Center(
-                              child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 560),
-                                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-                                    const SendingState(),
-                                    if (now != null) ..._next(c, s, now, today)
-                                    else if (empty && sync.busy) const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()))
-                                    else if (empty) ...[
-                                      Note(t(sync.hasTrips ? 'noTripsYet' : 'noWasteYet'), Tone.watch, icon: Icons.wifi),
-                                      _update(s),
-                                    ] else _Free(all > 0 ? t('dayDone') : t(sync.hasTrips ? 'noTrips' : 'noWork')),
-                                    if (testServer) Text(t('testApp'), textAlign: TextAlign.center, style: const TextStyle(color: Look.quiet, fontSize: 14)),
-                                  ])))))),
-              InkWell(
-                  key: const Key('all'),
-                  onTap: () => _open(const AllPage()),
-                  child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
-                      child: Row(spacing: 8, children: [
-                        Expanded(
-                            child: Text(after == null ? '' : t('afterThis', after.school),
-                                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                        Text(t('all'), style: const TextStyle(fontSize: 16, color: Look.quiet)),
-                        const Icon(Icons.chevron_right, color: Look.quiet),
-                      ]))),
-            ]))));
+        return HomeFrame(
+            name: who?.name ?? '',
+            entries: true,
+            trailing: all > 0 ? Ring(done, all, t('workDone', done, all)) : null,
+            foot: InkWell(
+                key: const Key('all'),
+                onTap: () => _open(const AllPage()),
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+                    child: Row(spacing: 8, children: [
+                      Expanded(
+                          child: Text(after == null ? '' : t('afterThis', after.school),
+                              maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                      Text(t('all'), style: const TextStyle(fontSize: 16, color: Look.quiet)),
+                      const Icon(Icons.chevron_right, color: Look.quiet),
+                    ]))),
+            children: [
+              const SendingState(),
+              if (now != null) ..._next(c, s, now, today)
+              else if (empty && sync.busy) const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()))
+              else if (empty) ...[
+                Note(t(sync.hasTrips ? 'noTripsYet' : 'noWasteYet'), Tone.watch, icon: Icons.wifi),
+                _update(s),
+              ] else _Free(all > 0 ? t('dayDone') : t(sync.hasTrips ? 'noTrips' : 'noWork'), next == null ? null : t('nextTrip', dayText(next.day))),
+              if (testServer) Text(t('testApp'), textAlign: TextAlign.center, style: const TextStyle(color: Look.quiet, fontSize: 14)),
+            ]);
       });
 
   Widget _update(Services s) => FilledButton.icon(
@@ -160,30 +125,11 @@ class _HomePageState extends State<HomePage> {
             ? (stop.name, [stop.address, '${t('pads', stop.pads)}, ${t('packets', stop.packets)}', if (stop.expectedAt != null) t('expected', stop.expectedAt)])
             : (t('pads', trip!.totalPads), [schools == 1 ? t('oneSchool') : t('schools', schools), trip.vehicle ?? t('noVehicle'), trip.hubName]);
     final contact = contactButtons(c, s, job?.contactPhone ?? stop?.contactPhone, job?.lat ?? stop?.lat, job?.lng ?? stop?.lng, short: true);
-    const chip = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Look.ink);
     return [
-      Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: Look.pink, borderRadius: BorderRadius.circular(32)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-                  Wrap(spacing: 8, runSpacing: 6, children: [
-                    for (final (text, late) in [
-                      (t(w.school == null ? 'trip' : 'nextWork'), false), if (order != 0) (order < 0 ? '${t('late')}, ${dayText(w.day)}' : dayText(w.day), order < 0),
-                    ])
-                      Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                          decoration: BoxDecoration(color: late ? Colors.white : Look.yellow, borderRadius: BorderRadius.circular(20)),
-                          child: Text(text, style: chip)),
-                  ]),
-                  const SizedBox(height: 2),
-                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.25, fontWeight: FontWeight.w700)),
-                  for (final l in lines.nonNulls) Text(l, style: const TextStyle(color: Colors.white, fontSize: 17)),
-                ])),
-            ExcludeSemantics(child: Image.asset('assets/school.png', fit: BoxFit.fitWidth)),
-          ])),
+      PinkCard(
+          picture: true,
+          chips: [(t(w.school == null ? 'trip' : 'nextWork'), false), if (order != 0) (order < 0 ? '${t('late')}, ${dayText(w.day)}' : dayText(w.day), order < 0)],
+          title: title, lines: lines.nonNulls.toList()),
       if (trip != null && stop == null && !trip.loaded) ...[
         Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
         _update(s),
@@ -200,32 +146,11 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _Ring extends StatelessWidget {
-  const _Ring(this.done, this.all, this.label);
-  final int done, all;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-      label: label,
-      excludeSemantics: true,
-      child: SizedBox.square(
-          dimension: 58,
-          child: Stack(fit: StackFit.expand, children: [
-            Padding(
-                padding: const EdgeInsets.all(4),
-                child: CircularProgressIndicator(value: done / all, strokeWidth: 7, strokeCap: StrokeCap.round, color: Look.green, backgroundColor: Look.greenSoft)),
-            Center(
-                child: SizedBox(
-                    width: 34,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: Text('$done/$all', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))))),
-          ])));
-}
-
 /// Nothing is left to do.
 class _Free extends StatelessWidget {
-  const _Free(this.text);
+  const _Free(this.text, this.next);
   final String text;
+  final String? next;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -234,5 +159,6 @@ class _Free extends StatelessWidget {
       child: Column(spacing: 16, children: [
         const CircleAvatar(radius: 52, backgroundColor: Colors.white, child: Icon(Icons.check, size: 72, color: Look.green)),
         Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.3, fontWeight: FontWeight.w700)),
+        if (next != null) Text(next!, key: const Key('next-trip'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18)),
       ]));
 }

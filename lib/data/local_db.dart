@@ -81,7 +81,7 @@ class LocalDb {
   final Database _db;
 
   static Future<LocalDb> open(String path, {DatabaseFactory? factory}) async {
-    final db = await (factory ?? databaseFactory).openDatabase(path, options: OpenDatabaseOptions(version: 2, onCreate: (db, _) async {
+    final db = await (factory ?? databaseFactory).openDatabase(path, options: OpenDatabaseOptions(version: 3, onCreate: (db, _) async {
       await db.execute('CREATE TABLE trips (mobile TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at TEXT NOT NULL)');
       await db.execute('CREATE TABLE entry (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_key TEXT NOT NULL UNIQUE, mobile TEXT NOT NULL,'
           ' kind TEXT NOT NULL, trip_id INTEGER NOT NULL, stop_id INTEGER, school TEXT, body TEXT NOT NULL, photos TEXT NOT NULL,'
@@ -90,8 +90,10 @@ class LocalDb {
           ' photos TEXT NOT NULL, taking TEXT, PRIMARY KEY (mobile, stop_id))');
       await db.execute('CREATE TABLE setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)');
       await _addWaste(db);
+      await _addDesk(db);
     }, onUpgrade: (db, from, _) async {
       if (from < 2) await _addWaste(db);
+      if (from < 3) await _addDesk(db);
     }));
     return LocalDb(db);
   }
@@ -102,6 +104,18 @@ class LocalDb {
         ' empty INTEGER NOT NULL, bags INTEGER NOT NULL, kg TEXT NOT NULL, photos TEXT NOT NULL, taking INTEGER NOT NULL,'
         ' PRIMARY KEY (mobile, request_id, bin_id))');
   }
+
+  static Future<void> _addDesk(Database db) => db.execute('CREATE TABLE desk (mobile TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at TEXT NOT NULL)');
+
+  // ---- what a school or a hub manager last saw
+
+  Future<(Map<String, dynamic>, DateTime)?> desk(String mobile) async {
+    final r = await _db.query('desk', where: 'mobile = ?', whereArgs: [mobile]);
+    return r.isEmpty ? null : (jsonDecode(r.first['json'] as String) as Map<String, dynamic>, DateTime.parse(r.first['fetched_at'] as String));
+  }
+
+  Future<void> saveDesk(String mobile, Map<String, dynamic> json, DateTime at) => _db.insert(
+      'desk', {'mobile': mobile, 'json': jsonEncode(json), 'fetched_at': at.toUtc().toIso8601String()}, conflictAlgorithm: ConflictAlgorithm.replace);
 
   // ---- trips
 

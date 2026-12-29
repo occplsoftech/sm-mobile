@@ -19,6 +19,7 @@ import 'data/local_db.dart';
 import 'data/sync.dart';
 import 'device/photos.dart';
 import 'device/place.dart';
+import 'device/receipt.dart';
 import 'device/scanner.dart';
 import 'i18n/texts.dart';
 import 'ui/app.dart';
@@ -60,6 +61,7 @@ Future<void> main() async {
           scanner: ({required onCode, required onFailed}) => PhoneScanner(onCode: onCode, onFailed: onFailed),
           t: Texts(Lang.values.where((l) => l.name == lang).firstOrNull ?? Lang.mr), appVersion: about.version,
           phoneName: name.length > 100 ? name.substring(0, 100) : name,
+          receiptOut: receiptOut,
           openLink: (u) async {
             try {
               return await launchUrl(u, mode: LaunchMode.externalApplication);

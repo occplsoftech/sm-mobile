@@ -30,13 +30,14 @@ class Refused implements Exception {
 }
 
 class Person {
-  const Person({required this.name, required this.role, required this.mobile, this.hub});
+  const Person({required this.name, required this.role, required this.mobile, this.hub, this.school});
   final String name, role, mobile;
-  final String? hub;
+  final String? hub, school;
 
-  Map<String, dynamic> toJson() => {'name': name, 'role': role, 'mobile': mobile, 'hubName': hub};
+  Map<String, dynamic> toJson() => {'name': name, 'role': role, 'mobile': mobile, 'hubName': hub, 'schoolName': school};
   static Person of(Map<String, dynamic> j) => Person(
-      name: j['name'] as String? ?? '', role: j['role'] as String, mobile: j['mobile'] as String, hub: j['hubName'] as String?);
+      name: j['name'] as String? ?? '', role: j['role'] as String, mobile: j['mobile'] as String,
+      hub: j['hubName'] as String?, school: j['schoolName'] as String?);
 }
 
 /// What is kept in the encrypted storage of the phone.

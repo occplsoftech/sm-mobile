@@ -51,6 +51,9 @@ class FakeServer {
   Map<String, dynamic>? startBody;
   bool online = true, pinNeeded = false, loaded = true, departed = false;
 
+  /// The person's trip is on the next day.
+  bool tomorrow = false;
+
   /// The next change is saved but its answer never arrives.
   bool loseAnswer = false;
   int version = 3, pads = 80;
@@ -96,7 +99,7 @@ class FakeServer {
     }
     if (path.endsWith('/trips')) {
       if (role == 'CLEANER') return json({'message': 'Not allowed'}, 403);
-      final now = json({'day': '2026-12-30', 'trips': [trip()], 'next': null});
+      final now = json({'day': '2026-12-30', 'trips': [if (!tomorrow) trip()], 'next': tomorrow ? {...trip(), 'day': '2026-12-31'} : null});
       await onTrips?.call();
       return now;
     }

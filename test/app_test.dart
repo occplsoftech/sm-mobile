@@ -74,6 +74,7 @@ void main() {
       s = Services(
           api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, scanner: scanner.view, phoneName: 'Redmi', appVersion: '1',
           newId: () => '00000000-0000-4000-8000-${'${n++}'.padLeft(12, '0')}', now: () => DateTime(2026, 12, 30, 9),
+          receiptOut: (_, _, {required print}) async {},
           openLink: (u) async {
             links.add(u);
             return true;
@@ -413,6 +414,17 @@ void main() {
     server.loaded = true;
     await tap(w, 'update');
     expect(find.byKey(const Key('start')), findsOneWidget);
+  });
+
+  testWidgets('without a trip today it says when the next one is', (w) async {
+    await begin(w);
+    expect(find.byKey(const Key('next-trip')), findsNothing);
+    server.tomorrow = true;
+    await w.runAsync(s.sync.run);
+    await settle(w);
+    expect(find.text('You have no trip today.'), findsOneWidget);
+    expect(find.text('Next trip: 31-12-2026'), findsOneWidget);
+    expect(find.byKey(const Key('start')), findsNothing);
   });
 
   testWidgets('a driver goes on with waste while the pads are not loaded, and starts the trip first when they are', (w) async {
