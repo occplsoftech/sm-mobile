@@ -6,6 +6,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../i18n/texts.dart';
 import 'home_page.dart';
 import 'login_page.dart';
+import 'manager_page.dart';
+import 'school_page.dart';
 import 'look.dart';
 import 'services.dart';
 
@@ -73,5 +75,5 @@ class _SmartMaitrinAppState extends State<SmartMaitrinApp> with WidgetsBindingOb
               locale: Locale(s.t.lang.name),
               supportedLocales: [for (final l in Lang.values) Locale(l.name)],
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              home: _inside ? const HomePage() : const LoginPage())));
+              home: !_inside ? const LoginPage() : !s.sync.hasDesk ? const HomePage() : s.api.person?.role == 'MANAGER' ? const ManagerPage() : const SchoolPage())));
 }

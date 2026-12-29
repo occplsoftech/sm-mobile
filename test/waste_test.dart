@@ -169,6 +169,7 @@ void main() {
     final now = await LocalDb.open(path, factory: factory);
     expect(await now.entries(api.person!.mobile), hasLength(1));
     expect(await now.waste('x'), isNull);
+    expect(await now.desk('x'), isNull);
     await now.close();
   });
   });

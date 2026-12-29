@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../api/waste.dart';
+import 'desk.dart';
 import 'local_db.dart';
 
 /// How a school stands for the person: as the server told, and what they did since that is not sent yet.
@@ -50,6 +51,9 @@ class Sync extends ChangeNotifier {
 
   FieldTrips? trips;
   Waste? waste;
+
+  /// What a school or a hub manager sees, see [loadDesk].
+  Map<String, dynamic>? desk;
   DateTime? fetchedAt;
   List<Entry> entries = const [];
 
@@ -71,8 +75,10 @@ class Sync extends ChangeNotifier {
   int get refused => entries.where((e) => e.state == EntryState.refused).length;
 
   /// Who has trips, and who has waste requests; a driver may have both.
-  bool get hasTrips => api.person?.role != 'CLEANER';
+  bool get hasTrips => const ['MAITRIN', 'DRIVER'].contains(api.person?.role);
   bool get hasWaste => const ['CLEANER', 'DRIVER'].contains(api.person?.role);
+
+  bool get hasDesk => deskRoles.contains(api.person?.role);
 
   StopView view(Stop s) => StopView(s, [for (final e in entries) if (e.stopId == s.id && e.kind != EntryKind.bin) e]);
 
@@ -106,6 +112,7 @@ class Sync extends ChangeNotifier {
     _retry?.cancel();
     trips = null;
     waste = null;
+    desk = null;
     fetchedAt = null;
     entries = const [];
     signInNeeded = false;
@@ -156,6 +163,7 @@ class Sync extends ChangeNotifier {
     try {
       if (hasTrips) await db.saveTrips(who, FieldTrips(await api.get('/api/smart/field/trips') as Map<String, dynamic>), _now());
       if (hasWaste) await db.saveWaste(who, Waste(await api.get('/api/smart/collect/mine/carry') as Map<String, dynamic>), _now());
+      if (hasDesk) await db.saveDesk(who, await loadDesk(api, api.person!.role, _now()), _now());
     } on Refused {
       throw const TryLater();
     } finally {
@@ -221,11 +229,12 @@ class Sync extends ChangeNotifier {
   Future<void> _read() async {
     final who = _mobile;
     if (who == null) return;
-    final t = await db.trips(who), w = await db.waste(who), es = await db.entries(who);
+    final t = await db.trips(who), w = await db.waste(who), d = await db.desk(who), es = await db.entries(who);
     if (_mobile != who) return;
     trips = t?.$1;
     waste = w?.$1;
-    fetchedAt = t?.$2 ?? w?.$2;
+    desk = d?.$1;
+    fetchedAt = t?.$2 ?? w?.$2 ?? d?.$2;
     entries = es;
     _tell();
   }

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
@@ -14,7 +16,7 @@ import 'look.dart';
 class Services {
   Services(
       {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera, required this.scanner,
-      required this.newId, required this.openLink, required this.phoneName, required this.appVersion, DateTime Function()? now})
+      required this.newId, required this.openLink, required this.receiptOut, required this.phoneName, required this.appVersion, DateTime Function()? now})
       : now = now ?? DateTime.now;
 
   final ApiClient api;
@@ -28,6 +30,9 @@ class Services {
 
   /// Calls a number or shows a place; false when the phone has no app for it.
   final Future<bool> Function(Uri) openLink;
+
+  /// Sends or prints the picture of a receipt.
+  final Future<void> Function(String name, Uint8List png, {required bool print}) receiptOut;
   final String phoneName, appVersion;
   final DateTime Function() now;
 
@@ -69,7 +74,8 @@ Uri navigate(List<(double, double)> places) {
   });
 }
 
-Future<void> _open(BuildContext c, Services s, Uri link) async {
+/// Opens a link, or says that the phone has no app for it.
+Future<void> openLink(BuildContext c, Services s, Uri link) async {
   final done = await s.openLink(link);
   if (!done && c.mounted) say(c, s.t('cannotOpen'));
 }
@@ -83,7 +89,7 @@ List<Widget> routeButton(BuildContext c, Services s, Trip trip) {
   final next = all.take(mapStops).toList();
   return [
     if (next.length > 1) ...[
-      OutlinedButton.icon(key: const Key('route'), onPressed: () => _open(c, s, navigate(next)), icon: const Icon(Icons.route), label: Text(s.t('route'))),
+      OutlinedButton.icon(key: const Key('route'), onPressed: () => openLink(c, s, navigate(next)), icon: const Icon(Icons.route), label: Text(s.t('route'))),
       Text(s.t(all.length > next.length ? 'routeMore' : 'routeHelp', next.length), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Look.quiet)),
     ],
   ];
@@ -92,10 +98,10 @@ List<Widget> routeButton(BuildContext c, Services s, Trip trip) {
 /// To call the school and to find the way to it.
 List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? lat, double? lng, {bool short = false}) => [
       if (phone != null)
-        OutlinedButton.icon(key: const Key('call'), onPressed: () => _open(c, s, Uri(scheme: 'tel', path: phone)),
+        OutlinedButton.icon(key: const Key('call'), onPressed: () => openLink(c, s, Uri(scheme: 'tel', path: phone)),
             icon: const Icon(Icons.call), label: Text(short ? s.t('call') : '${s.t('call')} $phone')),
       if (lat != null && lng != null)
-        OutlinedButton.icon(key: const Key('directions'), onPressed: () => _open(c, s, navigate([(lat, lng)])),
+        OutlinedButton.icon(key: const Key('directions'), onPressed: () => openLink(c, s, navigate([(lat, lng)])),
             icon: const Icon(Icons.directions), label: Text(s.t('directions'))),
     ];
 
