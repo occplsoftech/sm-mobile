@@ -1,6 +1,6 @@
 # Smart Maitrin app
 
-Android app (8 and newer) for drivers and Maitrins: trips and pad delivery, also without network.
+Android app (8 and newer) for drivers, Maitrins and cleaners: trips, pad delivery and waste collection by QR code, also without network.
 The server, its addresses for the app and the design are in the `school-verification` repository.
 
     flutter test

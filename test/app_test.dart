@@ -352,7 +352,7 @@ void main() {
     await read(w, labelText(codes[22]!));
     await tap(w, 'noWaste');
     await tap(w, 'save');
-    expect(find.textContaining('This school is finished'), findsOneWidget);
+    expect(find.text('This school is finished. Take the bags to the hub.'), findsOneWidget);
     expect(find.byKey(const Key('scan')), findsNothing);
 
     server.online = true;
@@ -426,6 +426,16 @@ void main() {
     await tap(w, 'wLocked');
     expect((server.forms.single['result'], server.forms.single['binId'], server.forms.single['reason']), ('NOT_COLLECTED', '22', 'The washroom is locked'));
     expect(find.text('शौचालयाला कुलूप आहे'), findsOneWidget);
+  });
+
+  testWidgets('does not send anybody to the hub without bags', (w) async {
+    await begin(w, role: 'CLEANER');
+    await tap(w, 'job-7');
+    for (final b in [21, 22]) {
+      await tap(w, 'missed-$b');
+      await tap(w, 'wClosed');
+    }
+    expect(find.text('This school is finished.'), findsOneWidget);
   });
 
   testWidgets('goes on with the dustbin when Android ended the app at the camera', (w) async {

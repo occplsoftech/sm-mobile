@@ -152,6 +152,7 @@ const Map<String, List<String>> texts = {
   'bagLine': ['1 bag', '1 पिशवी', '1 थैली'],
   'kgLine': ['{x} kg', '{x} किलो', '{x} किलो'],
   'schoolDone': ['This school is finished. Take the bags to the hub.', 'या शाळेचे काम पूर्ण झाले. पिशव्या केंद्रावर घेऊन जा.', 'इस स्कूल का काम पूरा हुआ. थैलियाँ हब पर ले जाएँ.'],
+  'schoolDoneNoBags': ['This school is finished.', 'या शाळेचे काम पूर्ण झाले.', 'इस स्कूल का काम पूरा हुआ.'],
   'whyMissed': ['Why could the waste not be collected?', 'कचरा का घेता आला नाही?', 'कचरा क्यों नहीं ले सके?'],
   'wClosed': ['The school is closed', 'शाळा बंद आहे', 'स्कूल बंद है'],
   'wLocked': ['The washroom is locked', 'शौचालयाला कुलूप आहे', 'शौचालय में ताला है'],

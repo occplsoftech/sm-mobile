@@ -64,9 +64,11 @@ class CollectPage extends StatelessWidget {
                           if (job.opens != null && job.closes != null) t('hours', job.opens, job.closes), job.contactName,
                         ].nonNulls) Text(line, style: const TextStyle(fontSize: 16)),
                         Text(t('binsDone', done, bins.length), style: const TextStyle(fontSize: 16, color: Look.quiet)),
-                        LinearProgressIndicator(value: bins.isEmpty ? 0 : done / bins.length, minHeight: 8, color: Look.green, borderRadius: BorderRadius.circular(4)),
+                        ExcludeSemantics(
+                            child: LinearProgressIndicator(
+                                value: bins.isEmpty ? 0 : done / bins.length, minHeight: 8, color: Look.green, borderRadius: BorderRadius.circular(4))),
                       ]))),
-              if (finished) Note(t('schoolDone'), Tone.good, icon: Icons.check_circle_outline)
+              if (finished) Note(t(bins.any((b) => b.bin.bags > 0) ? 'schoolDone' : 'schoolDoneNoBags'), Tone.good, icon: Icons.check_circle_outline)
               else ...[
                 FilledButton.icon(
                     key: const Key('scan'), onPressed: scan, icon: const Icon(Icons.qr_code_scanner, size: 28), label: Text(t('scan')),
