@@ -49,3 +49,6 @@ app.*.map.json
 
 # Kotlin build sessions
 .kotlin/
+
+# Built APKs to hand over
+/dist/
