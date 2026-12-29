@@ -378,6 +378,31 @@ void main() {
     expect(find.textContaining('Your saved entries are kept'), findsOneWidget);
   });
 
+  testWidgets('opens the way through the schools that still wait in Google Maps, no more than it takes from a phone', (w) async {
+    await begin(w);
+    server.stops.clear();
+    server.stops.addAll({for (var n = 1; n <= 7; n++) n: {'status': n == 1 ? 'DELIVERED' : 'WAITING', 'lat': n == 3 ? null : 19.0 + n, 'lng': 72.0}});
+    await w.runAsync(s.sync.run);
+    await settle(w);
+    await tap(w, 'route');
+    expect(links.last.queryParameters, {'api': '1', 'waypoints': '21.0,72.0|23.0,72.0|24.0,72.0', 'destination': '25.0,72.0', 'travelmode': 'driving', 'dir_action': 'navigate'});
+    expect(find.textContaining('next 4 schools'), findsOneWidget);
+    await tap(w, 'all');
+    await tap(w, 'trip-5');
+    await tap(w, 'route');
+    expect(links, hasLength(2));
+    expect(links.first, links.last);
+  });
+
+  testWidgets('has no route for the last school', (w) async {
+    await begin(w);
+    server.stops.removeWhere((id, _) => id != server.stops.keys.first);
+    await w.runAsync(s.sync.run);
+    await settle(w);
+    expect(find.byKey(const Key('directions')).evaluate().length + find.byKey(const Key('start')).evaluate().length, greaterThan(0));
+    expect(find.byKey(const Key('route')), findsNothing);
+  });
+
   testWidgets('a trip that is not loaded cannot be started', (w) async {
     await begin(w);
     server.loaded = false;

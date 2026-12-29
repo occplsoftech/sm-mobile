@@ -41,6 +41,7 @@ class TripPage extends StatelessWidget {
                         onPressed: () => startTrip(s, trip)),
                   if (out && left > 0) Tag(t('started'), Tone.good),
                   if (out && left == 0) Note(t('allDone'), Tone.good, icon: Icons.check_circle_outline),
+                  if (trip.loaded) ...routeButton(c, s, trip),
                   for (final stop in trip.stops) _StopRow(trip, s.sync.view(stop)),
                   UpdateRow(s),
                 ])));

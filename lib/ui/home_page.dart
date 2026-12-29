@@ -195,6 +195,7 @@ class _HomePageState extends State<HomePage> {
             key: const Key('go'), icon: const Icon(Icons.chevron_right, size: 28), label: Text(t(stop == null ? 'startWork' : 'givePads')),
             onPressed: () => _open(stop == null ? ScanPage(job!.id) : DeliverPage(tripId: trip!.id, stopId: stop.id))),
       if (contact.isNotEmpty) Row(spacing: 12, children: [for (final b in contact.reversed) Expanded(child: b)]),
+      if (trip != null && trip.loaded) ...routeButton(c, s, trip),
     ];
   }
 }

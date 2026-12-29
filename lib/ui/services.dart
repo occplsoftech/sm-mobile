@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../api/models.dart';
 import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../device/photos.dart';
 import '../device/place.dart';
 import '../device/scanner.dart';
 import '../i18n/texts.dart';
+import 'look.dart';
 
 /// What the screens work with; tests give their own.
 class Services {
@@ -56,22 +58,46 @@ void say(BuildContext c, String text) => ScaffoldMessenger.of(c)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(duration: const Duration(seconds: 2), content: Text(text, style: const TextStyle(fontSize: 16))));
 
-/// To call the school and to find the way to it.
-List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? lat, double? lng, {bool short = false}) {
-  Future<void> open(Uri link) async {
-    final done = await s.openLink(link);
-    if (!done && c.mounted) say(c, s.t('cannotOpen'));
-  }
+/// Google Maps takes this many places at a time in a phone's browser and leaves out the others without a word.
+const mapStops = 4;
 
+/// Starts navigation from where the phone is, through [places] in this order.
+Uri navigate(List<(double, double)> places) {
+  final at = [for (final (lat, lng) in places) '$lat,$lng'];
+  return Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1', if (at.length > 1) 'waypoints': at.take(at.length - 1).join('|'), 'destination': at.last, 'travelmode': 'driving', 'dir_action': 'navigate',
+  });
+}
+
+Future<void> _open(BuildContext c, Services s, Uri link) async {
+  final done = await s.openLink(link);
+  if (!done && c.mounted) say(c, s.t('cannotOpen'));
+}
+
+/// The way through the schools of the trip that still wait. For the last one its own button is enough.
+List<Widget> routeButton(BuildContext c, Services s, Trip trip) {
+  final all = [
+    for (final x in trip.stops)
+      if (s.sync.view(x).status == StopStatus.waiting && x.lat != null && x.lng != null) (x.lat!, x.lng!),
+  ];
+  final next = all.take(mapStops).toList();
   return [
-    if (phone != null)
-      OutlinedButton.icon(key: const Key('call'), onPressed: () => open(Uri(scheme: 'tel', path: phone)),
-          icon: const Icon(Icons.call), label: Text(short ? s.t('call') : '${s.t('call')} $phone')),
-    if (lat != null && lng != null)
-      OutlinedButton.icon(key: const Key('directions'), onPressed: () => open(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng')),
-          icon: const Icon(Icons.directions), label: Text(s.t('directions'))),
+    if (next.length > 1) ...[
+      OutlinedButton.icon(key: const Key('route'), onPressed: () => _open(c, s, navigate(next)), icon: const Icon(Icons.route), label: Text(s.t('route'))),
+      Text(s.t(all.length > next.length ? 'routeMore' : 'routeHelp', next.length), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Look.quiet)),
+    ],
   ];
 }
+
+/// To call the school and to find the way to it.
+List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? lat, double? lng, {bool short = false}) => [
+      if (phone != null)
+        OutlinedButton.icon(key: const Key('call'), onPressed: () => _open(c, s, Uri(scheme: 'tel', path: phone)),
+            icon: const Icon(Icons.call), label: Text(short ? s.t('call') : '${s.t('call')} $phone')),
+      if (lat != null && lng != null)
+        OutlinedButton.icon(key: const Key('directions'), onPressed: () => _open(c, s, navigate([(lat, lng)])),
+            icon: const Icon(Icons.directions), label: Text(s.t('directions'))),
+    ];
 
 String two(int n) => '$n'.padLeft(2, '0');
 String isoDay(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';
