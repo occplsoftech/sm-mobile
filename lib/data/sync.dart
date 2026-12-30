@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
+import '../api/attend.dart';
 import '../api/models.dart';
 import '../api/waste.dart';
 import 'desk.dart';
@@ -39,6 +40,17 @@ class BinView {
   bool get done => bin.result != null;
 }
 
+/// The day the person is at work, or is asked about: as the server told, and what they marked since that is not sent yet.
+class WorkDay {
+  const WorkDay(this.day, this.told, this.start, this.end);
+  final String day;
+  final AttendDay? told;
+  final DateTime? start, end;
+
+  /// The manager entered that the person was not there. A press changes nothing then.
+  bool get absent => start == null && told?.state == 'ABSENT';
+}
+
 /// Loads the trips and the waste requests and sends the entries. Both change what the phone knows, so only one of them runs at a time.
 class Sync extends ChangeNotifier {
   Sync({required this.api, required this.db, DateTime Function()? now, this.retryAfter = const Duration(minutes: 1)})
@@ -51,6 +63,9 @@ class Sync extends ChangeNotifier {
 
   FieldTrips? trips;
   Waste? waste;
+
+  /// The own attendance; null for who has none, and while the server does not know attendance yet.
+  Mine? attend;
 
   /// What a school or a hub manager sees, see [loadDesk].
   Map<String, dynamic>? desk;
@@ -78,6 +93,8 @@ class Sync extends ChangeNotifier {
   bool get hasTrips => const ['MAITRIN', 'DRIVER'].contains(api.person?.role);
   bool get hasWaste => const ['CLEANER', 'DRIVER'].contains(api.person?.role);
 
+  bool get hasAttend => const ['MAITRIN', 'DRIVER', 'CLEANER'].contains(api.person?.role) && api.person?.hub != null;
+
   bool get hasDesk => deskRoles.contains(api.person?.role);
 
   StopView view(Stop s) => StopView(s, [for (final e in entries) if (e.stopId == s.id && e.kind != EntryKind.bin) e]);
@@ -101,6 +118,32 @@ class Sync extends ChangeNotifier {
   bool departed(Trip t) =>
       t.departed || entries.any((e) => e.tripId == t.id && e.kind == EntryKind.start && e.state == EntryState.waiting);
 
+  List<Entry> _marks(EntryKind k) => [for (final e in entries) if (e.kind == k && e.state == EntryState.waiting) e];
+
+  DateTime? _start(String day) => attend?.day(day)?.start?.at ?? _marks(EntryKind.come).where((e) => dayOf(e.madeAt) == day).firstOrNull?.madeAt.toLocal();
+
+  /// By the same rule as the server: an end in the night is of the day before when only that day was started.
+  String _endDay(DateTime at) {
+    final day = dayOf(at), before = dayAfter(day, -1);
+    return at.toLocal().hour < nightEnds && _start(day) == null && _start(before) != null ? before : day;
+  }
+
+  DateTime? _end(String day) {
+    final all = [?attend?.day(day)?.end?.at, for (final e in _marks(EntryKind.leave)) if (_endDay(e.madeAt) == day) e.madeAt.toLocal()]..sort();
+    return all.lastOrNull;
+  }
+
+  /// Null for who has no attendance.
+  WorkDay? workDay() {
+    if (!hasAttend || attend == null) return null;
+    final now = _now(), today = dayOf(now), before = dayAfter(today, -1);
+    final day = now.toLocal().hour < nightEnds && _start(today) == null && _start(before) != null && _end(before) == null ? before : today;
+    return WorkDay(day, attend!.day(day), _start(day), _end(day));
+  }
+
+  /// The last day without an end, unless that end only waits to be sent.
+  String? get forgotten => attend?.forgot == null || _end(attend!.forgot!) != null || attend!.forgot == workDay()?.day ? null : attend!.forgot;
+
   /// Shows what the phone has. Call it after signing in and at the start of the app.
   Future<void> open() async {
     signInNeeded = false;
@@ -112,6 +155,7 @@ class Sync extends ChangeNotifier {
     _retry?.cancel();
     trips = null;
     waste = null;
+    attend = null;
     desk = null;
     fetchedAt = null;
     entries = const [];
@@ -163,6 +207,7 @@ class Sync extends ChangeNotifier {
     try {
       if (hasTrips) await db.saveTrips(who, FieldTrips(await api.get('/api/smart/field/trips') as Map<String, dynamic>), _now());
       if (hasWaste) await db.saveWaste(who, Waste(await api.get('/api/smart/collect/mine/carry') as Map<String, dynamic>), _now());
+      if (hasAttend) await _loadAttend(who);
       if (hasDesk) await db.saveDesk(who, await loadDesk(api, api.person!.role, _now()), _now());
     } on Refused {
       throw const TryLater();
@@ -171,10 +216,19 @@ class Sync extends ChangeNotifier {
     }
   }
 
-  /// In the order they were made. False when it stopped because the person changed.
+  /// A server without attendance is no reason to stop the work.
+  Future<void> _loadAttend(String who) async {
+    try {
+      await db.saveAttend(who, Mine(await api.get('/api/smart/attendance/mine') as Map<String, dynamic>), _now());
+    } on Refused catch (r) {
+      if (r.status != 404 && r.status != 403) rethrow;
+    }
+  }
+
+  /// In the order they were made, attendance last, so that it never holds up a delivery. False when it stopped because the person changed.
   Future<bool> _send(String who) async {
     while (true) {
-      final e = (await db.entries(who)).where((e) => e.state == EntryState.waiting).firstOrNull;
+      final all = (await db.entries(who)).where((e) => e.state == EntryState.waiting), e = all.where((e) => !e.attendance).firstOrNull ?? all.firstOrNull;
       if (e == null) return true;
       if (_mobile != who) return false;
       try {
@@ -198,10 +252,14 @@ class Sync extends ChangeNotifier {
       EntryKind.notServed => await api.post('/api/smart/field/stops/${e.stopId}/not-served', e.body),
       EntryKind.deliver => await api.postForm('/api/smart/field/stops/${e.stopId}/deliver',
           fields(), e.photos, key: e.key),
+      EntryKind.come || EntryKind.leave => await api.postForm('/api/smart/attendance/${e.kind == EntryKind.come ? 'in' : 'out'}',
+          {...fields(), 'sentAt': _now().toUtc().toIso8601String()}, {for (final p in e.photos.entries) if (File(p.value).existsSync()) p.key: p.value}, key: e.key),
       EntryKind.bin => await api.postForm('/api/smart/collect/requests/${e.tripId}/bins', fields(), e.photos, key: e.key),
     };
     final newer = answer as Map<String, dynamic>;
-    if (e.kind == EntryKind.bin) {
+    if (e.attendance) {
+      await db.sent(e, _now(), attend: (await db.attend(who))?.$1.withDay(newer));
+    } else if (e.kind == EntryKind.bin) {
       await db.sent(e, _now(), waste: (await db.waste(who))?.$1.withRequest(newer));
     } else {
       await db.sent(e, _now(), trips: (await db.trips(who))?.$1.withTrip(newer));
@@ -229,10 +287,11 @@ class Sync extends ChangeNotifier {
   Future<void> _read() async {
     final who = _mobile;
     if (who == null) return;
-    final t = await db.trips(who), w = await db.waste(who), d = await db.desk(who), es = await db.entries(who);
+    final t = await db.trips(who), w = await db.waste(who), a = await db.attend(who), d = await db.desk(who), es = await db.entries(who);
     if (_mobile != who) return;
     trips = t?.$1;
     waste = w?.$1;
+    attend = a?.$1;
     desk = d?.$1;
     fetchedAt = t?.$2 ?? w?.$2 ?? d?.$2;
     entries = es;

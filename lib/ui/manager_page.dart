@@ -7,6 +7,7 @@ import '../config.dart';
 import '../i18n/texts.dart';
 import 'frame.dart';
 import 'look.dart';
+import 'manager_attend.dart';
 import 'manager_team.dart';
 import 'manager_waste.dart';
 import 'school_page.dart' show noDesk;
@@ -62,6 +63,11 @@ class ManagerPage extends StatelessWidget {
                         Text(t('noTripToday'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                         if (desk.nextTrip != null) Text(t('nextTrip', dayText(desk.nextTrip!)), style: const TextStyle(fontSize: 17)),
                       ])),
+                if (desk.attend != null)
+                  PickTile(
+                      key: const Key('attend'), lead: const Dot(icon: Icons.how_to_reg_outlined, back: Look.green), title: t('tToday'),
+                      sub: [t('tCame', desk.attend!.count('here'), desk.attend!.people.length), if (desk.leaveWaiting.isNotEmpty) '${t('tLeaves')}: ${desk.leaveWaiting.length}'].join(', '),
+                      onTap: () => unawaited(open<void>(c, const TeamDayPage()))),
                 row([
                   door('stock', Icons.inventory_2_outlined, Look.yellow, Look.ink, t('stock'), desk.stock == null ? '' : t('pads', num3(desk.stock!['atHub'] as int)), const StockPage()),
                   door('waste', Icons.delete_outline, Look.green, Colors.white, t('wasteWork'), desk.toGive.isEmpty ? t('nothingToGive') : t('toGiveOut', desk.toGive.length), const HubWastePage()),

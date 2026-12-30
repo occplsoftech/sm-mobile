@@ -2,11 +2,12 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../api/attend.dart';
 import '../api/models.dart';
 import '../api/waste.dart';
 
-/// [bin]: what was done at one dustbin.
-enum EntryKind { start, deliver, notServed, bin }
+/// [bin]: what was done at one dustbin. [come], [leave]: the start and the end of the person's own day.
+enum EntryKind { start, deliver, notServed, bin, come, leave }
 
 /// [waiting]: to be sent. [refused]: the server said no; the person must look at it.
 enum EntryState { waiting, refused }
@@ -26,7 +27,9 @@ class Entry {
   final String mobile;
   final EntryKind kind;
 
-  /// The trip and the school on it; for a dustbin the waste request and the dustbin.
+  bool get attendance => kind == EntryKind.come || kind == EntryKind.leave;
+
+  /// The trip and the school on it; for a dustbin the waste request and the dustbin; 0 for attendance.
   final int tripId;
   final int? stopId;
   final String? school;
@@ -81,7 +84,7 @@ class LocalDb {
   final Database _db;
 
   static Future<LocalDb> open(String path, {DatabaseFactory? factory}) async {
-    final db = await (factory ?? databaseFactory).openDatabase(path, options: OpenDatabaseOptions(version: 3, onCreate: (db, _) async {
+    final db = await (factory ?? databaseFactory).openDatabase(path, options: OpenDatabaseOptions(version: 4, onCreate: (db, _) async {
       await db.execute('CREATE TABLE trips (mobile TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at TEXT NOT NULL)');
       await db.execute('CREATE TABLE entry (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_key TEXT NOT NULL UNIQUE, mobile TEXT NOT NULL,'
           ' kind TEXT NOT NULL, trip_id INTEGER NOT NULL, stop_id INTEGER, school TEXT, body TEXT NOT NULL, photos TEXT NOT NULL,'
@@ -91,9 +94,11 @@ class LocalDb {
       await db.execute('CREATE TABLE setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)');
       await _addWaste(db);
       await _addDesk(db);
+      await _addAttend(db);
     }, onUpgrade: (db, from, _) async {
       if (from < 2) await _addWaste(db);
       if (from < 3) await _addDesk(db);
+      if (from < 4) await _addAttend(db);
     }));
     return LocalDb(db);
   }
@@ -106,6 +111,22 @@ class LocalDb {
   }
 
   static Future<void> _addDesk(Database db) => db.execute('CREATE TABLE desk (mobile TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at TEXT NOT NULL)');
+
+  static Future<void> _addAttend(Database db) => db.execute('CREATE TABLE attend (mobile TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at TEXT NOT NULL)');
+
+  // ---- the own attendance
+
+  Future<(Mine, DateTime)?> attend(String mobile) async {
+    final r = await _db.query('attend', where: 'mobile = ?', whereArgs: [mobile]);
+    if (r.isEmpty) return null;
+    return (Mine(jsonDecode(r.first['json'] as String) as Map<String, dynamic>), DateTime.parse(r.first['fetched_at'] as String));
+  }
+
+  Future<void> saveAttend(String mobile, Mine m, DateTime at) => _saveAttend(_db, mobile, m, at);
+
+  static Future<void> _saveAttend(DatabaseExecutor db, String mobile, Mine m, DateTime at) => db.insert(
+      'attend', {'mobile': mobile, 'json': jsonEncode(m.json), 'fetched_at': at.toUtc().toIso8601String()},
+      conflictAlgorithm: ConflictAlgorithm.replace);
 
   // ---- what a school or a hub manager last saw
 
@@ -162,10 +183,11 @@ class LocalDb {
       });
 
   /// The server has it: the entry goes and the trip or the waste request is as the server told, both or neither.
-  Future<void> sent(Entry e, DateTime at, {FieldTrips? trips, Waste? waste}) => _db.transaction((tx) async {
+  Future<void> sent(Entry e, DateTime at, {FieldTrips? trips, Waste? waste, Mine? attend}) => _db.transaction((tx) async {
         await tx.delete('entry', where: 'id = ?', whereArgs: [e.id]);
         if (trips != null) await _saveTrips(tx, e.mobile, trips, at);
         if (waste != null) await _saveWaste(tx, e.mobile, waste, at);
+        if (attend != null) await _saveAttend(tx, e.mobile, attend, at);
       });
 
   Future<void> refuse(Entry e, String reason) =>

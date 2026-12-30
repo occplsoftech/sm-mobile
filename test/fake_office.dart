@@ -112,6 +112,39 @@ class FakeOffice {
       'reportedBy': 'Principal', 'reportedAt': '2026-12-30T04:10:00Z', 'status': 'OPEN', 'version': 0},
   ];
 
+  // ---- attendance of the team; an older server has none
+
+  bool attends = false;
+  static Map<String, dynamic> dayOf(String day, String state, {String? start, String? end, bool late = false, List<String> looks = const [], int? metres, int version = 1}) {
+    Map<String, dynamic>? mark(String? hm, int? far) => hm == null ? null
+        : {'at': DateTime.parse('$day $hm:00').toUtc().toIso8601String(), 'sentLater': false, 'byHand': false, 'distanceM': far, 'place': far == null ? null : 'Test Hub', 'near': far == null ? null : far < 300};
+    return {'day': day, 'state': state, 'late': late, 'minutes': null, 'in': mark(start, metres), 'out': mark(end, null), 'holiday': null, 'photoFileId': null, 'looks': looks, 'version': start == null ? 0 : version};
+  }
+
+  static Map<String, dynamic> person(int id, String name, String role, Map<String, dynamic> day, {bool onTrip = false}) =>
+      {'id': id, 'name': name, 'role': role, 'mobile': '98200000$id', 'hubId': 1, 'hubName': 'Test Hub', 'day': day, 'onTrip': onTrip};
+
+  late List<Map<String, dynamic>> present = [
+    person(33, 'Santosh Kamble', 'CLEANER', dayOf('2026-12-30', 'WORKING', start: '09:41', late: true, looks: ['FAR'], metres: 2400)),
+    person(31, 'Ganesh Patil', 'DRIVER', dayOf('2026-12-30', 'WORKING', start: '09:32', late: true, metres: 20)),
+    person(32, 'Sunita Shinde', 'MAITRIN', dayOf('2026-12-30', 'WORKING', start: '08:52', metres: 20)),
+    person(34, 'Mina Pawar', 'CLEANER', dayOf('2026-12-30', 'WAITING')),
+  ];
+
+  Map<String, dynamic> _teamDay(String day) {
+    final people = day == '2026-12-30' ? present : [person(33, 'Santosh Kamble', 'CLEANER', dayOf(day, 'NO_END', start: '09:00', looks: ['NO_END']))];
+    int of(String state) => people.where((p) => (p['day'] as Map)['state'] == state).length;
+    return {'day': day, 'holiday': null, 'here': people.where((p) => (p['day'] as Map)['in'] != null).length, 'notYet': of('WAITING'), 'absent': of('ABSENT'), 'late': 2, 'leave': 0,
+      'toCheck': 1, 'leaveWaiting': leaves.length, 'people': people};
+  }
+
+  static Map<String, dynamic> leave(int id, String name, String status) => {
+        'personId': 32, 'name': name, 'role': 'MAITRIN', 'hubName': 'Test Hub',
+        'leave': {'id': id, 'first': '2027-01-04', 'last': '2027-01-05', 'days': 2, 'kind': 'CASUAL', 'reason': 'A wedding at home', 'status': status, 'note': null, 'answeredBy': null,
+          'createdAt': '2026-12-30T04:00:00Z', 'version': 3},
+      };
+  List<Map<String, dynamic>> leaves = [leave(1, 'Sunita Shinde', 'WAITING'), leave(2, 'Mina Pawar', 'WAITING')], leavesDone = [leave(3, 'Ganesh Patil', 'YES')];
+
   late final MockClient client = MockClient((r) async {
     if (!online) throw http.ClientException('off');
     final path = r.url.path, q = r.url.queryParameters;
@@ -119,7 +152,7 @@ class FakeOffice {
       return json({'accessToken': 'a', 'refreshToken': 'r', 'name': role == 'MANAGER' ? 'Anil Kadam' : 'Mrs. Naik', 'role': role, 'mobile': '9000000021',
         'hubName': role == 'MANAGER' ? 'Test Hub' : null, 'schoolName': role == 'MANAGER' ? null : 'Rajmata High School'});
     }
-    if (r.method == 'POST') {
+    if (r.method != 'GET') {
       final body = r.body.isEmpty ? <String, dynamic>{} : jsonDecode(r.body) as Map<String, dynamic>, no = refuse;
       if (no != null) {
         refuse = null;
@@ -139,6 +172,9 @@ class FakeOffice {
             ? json({'items': waiting.skip(2 * int.parse(q['page']!)).take(2).toList(), 'total': waiting.length, 'page': 0, 'size': 2})
             : json({'items': [{...request(7, 'Rajmata High School', to: 33, name: 'Santosh Kamble'), 'status': 'COLLECTED', 'bags': 3, 'grams': 1400, 'finishedAt': '2026-12-29T06:00:00Z'}],
                 'total': 3, 'page': 0, 'size': 50}),
+        '/api/smart/attendance/day' when attends => json(_teamDay(q['day'] ?? '2026-12-30')),
+        '/api/smart/leave' when attends => json(q['waiting'] == 'true' ? leaves : leavesDone),
+        _ when path.contains('/attendance/people/') => json({'person': present.firstWhere((p) => path.contains('/${p['id']}/')), 'in': null, 'out': null, 'changes': <Object>[]}),
         '/api/smart/team' => json(team),
         '/api/smart/problems' => json({'items': openProblems, 'total': openProblems.length, 'page': 0, 'size': 50}),
         _ when path.endsWith('/load') => json(_load(int.parse(r.url.pathSegments[3]))),
@@ -168,6 +204,23 @@ class FakeOffice {
       final ids = body['ids'] as List;
       waiting = [for (final w in waiting) ids.contains(w['id']) ? {...w, 'collectorId': body['collectorId'], 'collectorName': 'Mina Pawar', 'collectorActive': true} : w];
       return json({'assigned': ids.length});
+    }
+    if (path.contains('/attendance/people/')) {
+      final id = int.parse(path.split('/')[5]), day = path.split('/')[6], start = body['in'] as String?;
+      final old = present.firstWhere((p) => p['id'] == id), now = {...old, 'day': dayOf(day, start == null ? 'ABSENT' : 'WORKING', start: start, end: body['out'] as String?)};
+      if (day == '2026-12-30') present = [for (final p in present) p == old ? now : p];
+      return json({'person': now, 'in': null, 'out': null, 'changes': <Object>[]});
+    }
+    if (path.endsWith('/checked')) {
+      final ids = body['people'] as List;
+      present = [for (final p in present) ids.contains(p['id']) ? {...p, 'day': {...p['day'] as Map, 'looks': <String>[]}} : p];
+      return http.Response('', 204);
+    }
+    if (path.endsWith('/answer')) {
+      final l = leaves.firstWhere((l) => path.contains('/${(l['leave'] as Map)['id']}/'));
+      leaves = [for (final x in leaves) if (x != l) x];
+      leavesDone = [{...l, 'leave': {...l['leave'] as Map, 'status': body['yes'] == true ? 'YES' : 'NO'}}, ...leavesDone];
+      return json(leavesDone.first);
     }
     if (path.endsWith('/close')) openProblems = [for (final p in openProblems) if (!path.contains('/${p['id']}/')) p];
     if (path.endsWith('/release')) team = [for (final m in team) path.contains('/${m['id']}/') ? {...m, 'phoneName': null} : m];

@@ -27,8 +27,22 @@ Future<Map<String, dynamic>> _hub(ApiClient api, DateTime now) async {
     api.get('/api/smart/collect/requests?status=COLLECTED&page=0'),
     api.get('/api/smart/team'),
     api.get('/api/smart/problems?status=OPEN&page=0'),
+    _known(api, '/api/smart/attendance/day'),
+    _known(api, '/api/smart/leave?waiting=true'),
+    _known(api, '/api/smart/leave?waiting=false'),
   ]);
-  return {'trips': all[0], 'stock': all[1], 'hubs': all[2], 'waiting': all[3], 'collected': all[4], 'team': all[5], 'problems': all[6]};
+  return {'trips': all[0], 'stock': all[1], 'hubs': all[2], 'waiting': all[3], 'collected': all[4], 'team': all[5], 'problems': all[6],
+    'attend': all[7], 'leaveWaiting': all[8], 'leaveDone': all[9]};
+}
+
+/// Null from a server that does not have this address yet.
+Future<Object?> _known(ApiClient api, String path) async {
+  try {
+    return await api.get(path);
+  } on Refused catch (r) {
+    if (r.status == 404) return null;
+    rethrow;
+  }
 }
 
 /// Today's trips and those of earlier days that are still out, with what is on the vehicle; and the day of the next one.
