@@ -9,7 +9,7 @@ import 'package:smart_maitrin/ui/app.dart';
 import 'package:smart_maitrin/ui/services.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'app_test.dart' show FakeCamera, FakePlace, FakeScanner, FakeSelfie;
+import 'app_test.dart' show FakeCamera, FakePlace, FakeScanner, FakeSelfie, FakeTiles;
 import 'fake_server.dart';
 
 /// The own attendance of a Maitrin, driver or cleaner.
@@ -48,7 +48,7 @@ void main() {
       var n = 0;
       final api = server.api();
       s = Services(
-          api: api, db: db, sync: Sync(api: api, db: db, now: () => now), t: Texts(lang), place: place, camera: FakeCamera(dir), scanner: FakeScanner().view, selfie: selfie.view,
+          api: api, db: db, sync: Sync(api: api, db: db, now: () => now), t: Texts(lang), place: place, camera: FakeCamera(dir), scanner: FakeScanner().view, selfie: selfie.view, tiles: FakeTiles().view,
           phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => now, receiptOut: (_, _, {required print}) async {}, openLink: (_) async => true);
       await signIn(api);
       await s.sync.open();

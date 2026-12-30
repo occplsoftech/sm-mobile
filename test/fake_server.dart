@@ -117,6 +117,9 @@ class FakeServer {
   bool loseAnswer = false;
   int version = 3, pads = 80;
   String? refuseWith;
+
+  /// Null as from a server that does not tell it.
+  double? hubLat, hubLng;
   int refuseStatus = 400;
   Future<void> Function()? onTrips;
   final Map<int, Map<String, dynamic>> stops = {
@@ -127,7 +130,7 @@ class FakeServer {
   final List<Map<String, String>> forms = [];
 
   Map<String, dynamic> trip() => {
-        'id': 5, 'day': '2026-12-30', 'status': 'STARTED', 'routeName': null, 'hubName': 'Kurla School', 'vehicleRegNo': 'MH01AB1234',
+        'id': 5, 'day': '2026-12-30', 'status': 'STARTED', 'routeName': null, 'hubName': 'Kurla School', 'hubLat': ?hubLat, 'hubLng': ?hubLng, 'vehicleRegNo': 'MH01AB1234',
         'driverName': 'Ramesh', 'staffName': 'Asha', 'loaded': loaded, 'departedAt': departed ? '2026-12-30T03:30:00Z' : null,
         'answered': false, 'tripVersion': version, 'totalPads': pads * 2, 'padsPerPacket': 8,
         'stops': [

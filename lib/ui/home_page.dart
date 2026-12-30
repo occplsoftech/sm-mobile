@@ -12,6 +12,7 @@ import 'deliver_page.dart';
 import 'entries_page.dart';
 import 'frame.dart';
 import 'look.dart';
+import 'map_page.dart';
 import 'scan_page.dart';
 import 'services.dart';
 import 'trip_page.dart';
@@ -167,7 +168,8 @@ class _HomePageState extends State<HomePage> {
         FilledButton.icon(
             key: const Key('go'), icon: const Icon(Icons.chevron_right, size: 28), label: Text(t(stop == null ? 'startWork' : 'givePads')),
             onPressed: () => _open(stop == null ? ScanPage(job!.id) : DeliverPage(tripId: trip!.id, stopId: stop.id))),
-      if (contact.isNotEmpty) Row(spacing: 12, children: [for (final b in contact.reversed) Expanded(child: b)]),
+      Row(spacing: 12, children: [for (final b in [...contact.where((b) => b.key == const Key('directions')), mapButton(c, s, trip)]) Expanded(child: b)]),
+      ...contact.where((b) => b.key == const Key('call')),
       if (trip != null && trip.loaded) ...routeButton(c, s, trip),
     ];
   }

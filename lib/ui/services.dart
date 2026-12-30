@@ -10,13 +10,14 @@ import '../device/photos.dart';
 import '../device/place.dart';
 import '../device/scanner.dart';
 import '../device/selfie.dart';
+import '../device/tiles.dart';
 import '../i18n/texts.dart';
 import 'look.dart';
 
 /// What the screens work with; tests give their own.
 class Services {
   Services(
-      {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera, required this.scanner, required this.selfie,
+      {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera, required this.scanner, required this.selfie, required this.tiles,
       required this.newId, required this.openLink, required this.receiptOut, required this.phoneName, required this.appVersion, DateTime Function()? now})
       : now = now ?? DateTime.now;
 
@@ -28,6 +29,7 @@ class Services {
   final Camera camera;
   final ScannerView scanner;
   final SelfieView selfie;
+  final TilesView tiles;
 
   final Map<int, Future<Uint8List?>> _pictures = {};
 

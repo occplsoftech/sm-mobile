@@ -24,6 +24,9 @@ abstract class Place {
   /// Throws [PlaceUnknown].
   Future<Fix> find();
 
+  /// The place again and again as the phone moves, after [find] was allowed to.
+  Stream<Fix> follow();
+
   /// Opens the setting that helps against this problem.
   Future<void> openSettings(PlaceProblem p);
 }
@@ -50,6 +53,10 @@ class PhonePlace implements Place {
       throw const PlaceUnknown(PlaceProblem.notFound);
     }
   }
+
+  @override
+  Stream<Fix> follow() =>
+      Geolocator.getPositionStream(locationSettings: AndroidSettings(accuracy: LocationAccuracy.high, distanceFilter: 10)).map(_fix);
 
   static Fix _fix(Position p) =>
       Fix(lat: p.latitude, lng: p.longitude, accuracy: p.accuracy, at: p.timestamp, mocked: p.isMocked);

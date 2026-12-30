@@ -28,6 +28,8 @@ dependencies:
   pdf: ^3.14.0
   printing: ^6.0.0
   camera: ^0.12.2
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:
