@@ -48,6 +48,65 @@ class FakeServer {
         ],
       };
 
+  // ---- attendance, by the rules of the server; off for an older server
+
+  bool attends = false, selfie = true;
+  String dayNow = '2026-12-30';
+  String? forgot;
+  String todayState = 'WAITING';
+
+  /// What was marked: day, and the moments of its start and end.
+  final Map<String, Map<String, String>> marked = {};
+  final List<(String, Map<String, String>, bool)> presses = [];
+  List<Map<String, dynamic>> leaves = [];
+  final List<String> leaveKeys = [];
+
+  Map<String, dynamic> attendDay(String day) {
+    final m = marked[day] ?? const {}, start = m['in'], end = m['out'];
+    Map<String, dynamic>? mark(String? at) => at == null ? null : {'at': at, 'sentLater': false, 'byHand': false, 'distanceM': 40, 'place': 'Kurla hub', 'near': true};
+    final minutes = start == null || end == null ? null : DateTime.parse(end).difference(DateTime.parse(start)).inMinutes;
+    final state = minutes != null ? (minutes >= 360 ? 'PRESENT' : minutes >= 180 ? 'HALF' : 'SHORT') : start != null ? 'WORKING' : day == dayNow ? todayState
+        : day.compareTo(dayNow) > 0 ? 'NONE' : const {'2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27'}.contains(day) ? 'OFF' : day == '2026-12-09' ? 'ABSENT' : day == '2026-12-17' ? 'HALF' : 'PRESENT';
+    return {'day': day, 'state': state, 'late': false, 'minutes': minutes, 'in': mark(start), 'out': mark(end), 'holiday': null, 'photoFileId': null, 'looks': <String>[], 'version': m.length};
+  }
+
+  Map<String, dynamic> mine(String month) => {
+        'month': month, 'today': attendDay(dayNow), 'forgot': forgot, 'start': '09:00', 'selfie': selfie,
+        'days': [for (var i = 1; i <= DateTime(int.parse(month.substring(0, 4)), int.parse(month.substring(5)) + 1, 0).day; i++) attendDay('$month-${'$i'.padLeft(2, '0')}')],
+        'sums': {'present': 19, 'half': 1, 'absent': 1, 'leave': 2, 'extra': 0, 'late': 2, 'unclear': 0, 'minutes': 9480}, 'leaves': leaves,
+      };
+
+  http.Response _attend(http.Request r) {
+    final path = r.url.path;
+    if (!attends) return json({'message': 'Not found'}, 404);
+    if (path.endsWith('/mine')) return json(mine(r.url.queryParameters['month'] ?? '2026-12'));
+    final no = refuseWith;
+    if (no != null) return json({'message': no}, refuseStatus);
+    if (path.endsWith('/leave')) {
+      leaveKeys.add(r.headers['X-Request-Key']!);
+      final b = jsonDecode(r.body) as Map<String, dynamic>;
+      leaves = [{...b, 'id': 4, 'days': 2, 'status': 'WAITING', 'note': null, 'answeredBy': null, 'createdAt': '2026-12-30T04:00:00Z', 'version': 0}, ...leaves];
+      return json(leaves.first, 201);
+    }
+    if (path.endsWith('/back')) {
+      leaves = [for (final l in leaves) path.contains('/${l['id']}/') ? {...l, 'status': 'BACK'} : l];
+      return json(leaves.first);
+    }
+    final f = formOf(r), what = r.url.pathSegments.last, at = DateTime.parse(f['takenAt']!), day = '${at.toLocal()}'.substring(0, 10);
+    presses.add((what, f, latin1.decode(r.bodyBytes).contains('name="photo"')));
+    log.add('attendance $what');
+    (marked[day] ??= {}).update(what, (old) => what == 'in' ? old : f['takenAt']!, ifAbsent: () => f['takenAt']!);
+    if (loseAnswer) {
+      loseAnswer = false;
+      throw http.ClientException('Connection closed before full header was received');
+    }
+    return json(attendDay(day));
+  }
+
+  static Map<String, String> formOf(http.Request r) => {
+        for (final m in RegExp(r'name="(\w+)"\r\n\r\n(.*?)\r\n', dotAll: true).allMatches(latin1.decode(r.bodyBytes))) m[1]!: m[2]!,
+      };
+
   Map<String, dynamic>? startBody;
   bool online = true, pinNeeded = false, loaded = true, departed = false;
 
@@ -88,6 +147,7 @@ class FakeServer {
       return json({'accessToken': 'a', 'refreshToken': 'r', 'name': 'Asha', 'role': role, 'mobile': mobile, 'hubName': 'Kurla'});
     }
     if (pinNeeded) return http.Response('', 401);
+    if (path.contains('/attendance/') || path.contains('/smart/leave')) return _attend(r);
     if (path.endsWith('/mine/carry')) return role == 'MAITRIN' ? json({'message': 'Not allowed'}, 403) : json(carry());
     if (path.endsWith('/check')) {
       final code = (jsonDecode(r.body) as Map)['label'] as String;
@@ -131,9 +191,7 @@ class FakeServer {
       version++;
       return json(trip());
     }
-    final form = {
-      for (final m in RegExp(r'name="(\w+)"\r\n\r\n(.*?)\r\n', dotAll: true).allMatches(latin1.decode(r.bodyBytes))) m[1]!: m[2]!,
-    };
+    final form = formOf(r);
     final contents = '$id $form', key = r.headers['X-Request-Key']!;
     if (what == 'bins') {
       if (keys.containsKey(key)) return json(request());

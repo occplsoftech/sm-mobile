@@ -11,7 +11,7 @@ import 'package:smart_maitrin/ui/app.dart';
 import 'package:smart_maitrin/ui/services.dart';
 
 import 'api_client_test.dart' show MemorySecrets;
-import 'app_test.dart' show FakePlace, FakeScanner;
+import 'app_test.dart' show FakePlace, FakeScanner, FakeSelfie;
 import 'fake_office.dart';
 import 'fake_server.dart' show memoryDb, signIn;
 
@@ -44,7 +44,7 @@ void main() {
       db = await memoryDb();
       final api = ApiClient(base: 'http://x', web: office.client, secrets: MemorySecrets());
       s = Services(
-          api: api, db: db, sync: Sync(api: api, db: db, now: () => DateTime(2026, 12, 30, 9)), t: Texts(lang), place: FakePlace(), camera: _NoCamera(), scanner: FakeScanner().view,
+          api: api, db: db, sync: Sync(api: api, db: db, now: () => DateTime(2026, 12, 30, 9)), t: Texts(lang), place: FakePlace(), camera: _NoCamera(), scanner: FakeScanner().view, selfie: FakeSelfie().view,
           phoneName: 'Redmi', appVersion: '1', newId: () => 'x', now: () => DateTime(2026, 12, 30, 9),
           receiptOut: (name, png, {required print}) async => receipts.add((name, png, print)),
           openLink: (u) async {
@@ -359,6 +359,126 @@ void main() {
         'problems', 'close-9']);
     });
   }
+
+  group('attendance of the team', () {
+    Future<void> team(WidgetTester w, {Lang lang = Lang.en, double text = 1, Size size = const Size(360, 740)}) => begin(w, 'MANAGER', lang: lang, text: text, size: size, set: (o) => o.attends = true);
+
+    testWidgets('an older server without attendance shows no such page', (w) async {
+      await begin(w, 'MANAGER');
+      expect(find.byKey(const Key('attend')), findsNothing);
+      expect(find.byKey(const Key('stock')), findsOneWidget);
+    });
+
+    testWidgets('shows who came, and first whom to look at', (w) async {
+      await team(w);
+      expect(find.text('3 of 4 came, Leave requests: 2'), findsOneWidget);
+      await tap(w, 'attend');
+      expect(find.text('3 of 4 came'), findsOneWidget);
+      expect(find.text('1 not yet'), findsOneWidget);
+      expect(find.text('09:41, 2.4 km from Test Hub'), findsOneWidget);
+      double y(String name) => w.getTopLeft(find.text(name)).dy;
+      expect(y('To look at') < y('Santosh Kamble') && y('Santosh Kamble') < y('Ganesh Patil') && y('Ganesh Patil') < y('Everyone') && y('Everyone') < y('Sunita Shinde'), isTrue);
+    });
+
+    testWidgets('says that a day is all right', (w) async {
+      await team(w);
+      await tap(w, 'attend');
+      await tap(w, 'person-33');
+      expect(find.text('Marked far from the place of work.'), findsOneWidget);
+      expect(enabled(w, 'save'), isFalse);
+      await tap(w, 'fine');
+      expect(office.sent.single.$1, '/api/smart/attendance/checked');
+      expect(office.sent.single.$2, {'day': '2026-12-30', 'people': [33]});
+      expect(find.text('Far'), findsNothing);
+      expect(find.text("Today's attendance"), findsOneWidget);
+    });
+
+    testWidgets('changes a time, with a reason', (w) async {
+      await team(w);
+      await tap(w, 'attend');
+      await tap(w, 'person-33');
+      await tap(w, 'out');
+      await w.tap(find.text('OK'));
+      await settle(w);
+      expect(find.text('17:00'), findsOneWidget);
+      expect(enabled(w, 'save'), isFalse);
+      await write(w, 'reason', 'Forgot to press');
+      await tap(w, 'save');
+      expect(office.sent.single.$1, '/api/smart/attendance/people/33/2026-12-30');
+      expect(office.sent.single.$2, {'in': '09:41', 'out': '17:00', 'reason': 'Forgot to press', 'version': 1});
+      expect(find.text('09:41 - 17:00'), findsOneWidget);
+    });
+
+    testWidgets('enters someone as absent, only with a reason and after asking', (w) async {
+      await team(w);
+      await tap(w, 'attend');
+      await tap(w, 'person-34');
+      expect(find.byKey(const Key('call')), findsOneWidget);
+      await tap(w, 'absent');
+      expect(find.text('Write the reason first.'), findsOneWidget);
+      await write(w, 'reason', 'Did not come');
+      await tap(w, 'absent');
+      expect(office.sent, isEmpty);
+      await tap(w, 'absent-yes');
+      expect(office.sent.single.$2, {'in': null, 'out': null, 'reason': 'Did not come', 'version': 0});
+      expect(find.text('1 absent'), findsOneWidget);
+    });
+
+    testWidgets('a change that came too late says so and stays on the page', (w) async {
+      await team(w);
+      await tap(w, 'attend');
+      await tap(w, 'person-34');
+      await write(w, 'reason', 'Did not come');
+      office.refuse = (409, {'message': 'Someone else changed this. Reload and try again.'});
+      await tap(w, 'absent');
+      await tap(w, 'absent-yes');
+      expect(find.text('Someone else changed this. Look again and send once more.'), findsOneWidget);
+      expect(find.byKey(const Key('save')), findsOneWidget);
+    });
+
+    testWidgets('goes to the day before and back to today', (w) async {
+      await team(w);
+      await tap(w, 'attend');
+      await tap(w, 'day-back');
+      expect(find.text('Tuesday, 29-12-2026'), findsOneWidget);
+      expect(find.text('1 of 1 came'), findsOneWidget);
+      await tap(w, 'person-33');
+      expect(find.text('The end of work is missing.'), findsOneWidget);
+      await tap(w, 'back');
+      await tap(w, 'day-on');
+      expect(find.text('3 of 4 came'), findsOneWidget);
+    });
+
+    testWidgets('approves leave, and says no only with the reason', (w) async {
+      await team(w);
+      await tap(w, 'attend');
+      await tap(w, 'leaves');
+      expect(find.text('04-01-2027 to 05-01-2027, 2 days, Personal'), findsWidgets);
+      await tap(w, 'yes-1');
+      expect(office.sent.last.$2, {'yes': true, 'note': null, 'version': 3});
+      await tap(w, 'no-2');
+      expect(enabled(w, 'why-no-send'), isFalse);
+      await write(w, 'why-no', 'Too many are away');
+      await tap(w, 'why-no-send');
+      expect(office.sent.last.$2, {'yes': false, 'note': 'Too many are away', 'version': 3});
+      expect(find.text('No request is waiting.'), findsOneWidget);
+      expect(find.text('Approved'), findsNWidgets(2));
+      expect(find.text('Not approved'), findsOneWidget);
+    });
+
+    for (final lang in Lang.values) {
+      testWidgets('fits a small phone with large text, ${lang.name}', (w) async {
+        await team(w, lang: lang, text: 1.6, size: const Size(320, 568));
+        await tap(w, 'attend');
+        expect(w.takeException(), isNull);
+        await tap(w, 'person-33');
+        expect(w.takeException(), isNull);
+        await tap(w, 'back');
+        await tap(w, 'leaves');
+        expect(w.takeException(), isNull);
+      });
+    }
+  });
 }
 
 class _NoCamera implements Camera {

@@ -33,6 +33,33 @@ class FakeCamera implements Camera {
   Future<String?> lost() async => waiting;
 }
 
+/// Stands in for the front camera, which is ready at once unless [broken].
+class FakeSelfie {
+  FakeSelfie([this.camera]);
+  final FakeCamera? camera;
+  bool broken = false, fails = false;
+  Widget view({required void Function(Future<String?> Function()) onReady, required VoidCallback onFailed}) =>
+      _FakeFace(onStart: () => broken ? onFailed() : onReady(() async => fails ? null : await camera?.take()));
+}
+
+class _FakeFace extends StatefulWidget {
+  const _FakeFace({required this.onStart});
+  final VoidCallback onStart;
+  @override
+  State<_FakeFace> createState() => _FakeFaceState();
+}
+
+class _FakeFaceState extends State<_FakeFace> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onStart());
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(key: Key('face'));
+}
+
 /// Stands in for the camera view: the test reads a code by calling [onCode].
 class FakeScanner {
   late void Function(String) onCode;
@@ -72,7 +99,7 @@ void main() {
       camera = FakeCamera(dir);
       links.clear();
       s = Services(
-          api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, scanner: scanner.view, phoneName: 'Redmi', appVersion: '1',
+          api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, scanner: scanner.view, selfie: FakeSelfie(camera).view, phoneName: 'Redmi', appVersion: '1',
           newId: () => '00000000-0000-4000-8000-${'${n++}'.padLeft(12, '0')}', now: () => DateTime(2026, 12, 30, 9),
           receiptOut: (_, _, {required print}) async {},
           openLink: (u) async {

@@ -9,13 +9,14 @@ import '../data/sync.dart';
 import '../device/photos.dart';
 import '../device/place.dart';
 import '../device/scanner.dart';
+import '../device/selfie.dart';
 import '../i18n/texts.dart';
 import 'look.dart';
 
 /// What the screens work with; tests give their own.
 class Services {
   Services(
-      {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera, required this.scanner,
+      {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera, required this.scanner, required this.selfie,
       required this.newId, required this.openLink, required this.receiptOut, required this.phoneName, required this.appVersion, DateTime Function()? now})
       : now = now ?? DateTime.now;
 
@@ -26,6 +27,15 @@ class Services {
   final Place place;
   final Camera camera;
   final ScannerView scanner;
+  final SelfieView selfie;
+
+  final Map<int, Future<Uint8List?>> _pictures = {};
+
+  /// A picture of the server, asked for once; again when it did not come.
+  Future<Uint8List?> picture(int file) => _pictures[file] ??= api.file(file).then((p) {
+        if (p == null) _pictures.remove(file);
+        return p;
+      });
   final String Function() newId;
 
   /// Calls a number or shows a place; false when the phone has no app for it.
@@ -104,6 +114,12 @@ List<Widget> contactButtons(BuildContext c, Services s, String? phone, double? l
         OutlinedButton.icon(key: const Key('directions'), onPressed: () => openLink(c, s, navigate([(lat, lng)])),
             icon: const Icon(Icons.directions), label: Text(s.t('directions'))),
     ];
+
+/// 08:52
+String timeText(DateTime at) {
+  final d = at.toLocal();
+  return '${two(d.hour)}:${two(d.minute)}';
+}
 
 String two(int n) => '$n'.padLeft(2, '0');
 String isoDay(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';

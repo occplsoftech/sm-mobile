@@ -1,3 +1,5 @@
+import 'attend.dart';
+
 /// What a school sees, as the server sent it.
 class SchoolDesk {
   SchoolDesk(this.json);
@@ -96,6 +98,11 @@ class HubDesk {
   /// Who may be sent for waste.
   late final List<Member> collectors = [for (final m in team) if (m.active && const ['CLEANER', 'DRIVER'].contains(m.role)) m];
   int openJobs(Member m) => given.where((r) => r.collectorId == m.id).length;
+
+  /// The team today; null while the server does not know attendance.
+  late final TeamDay? attend = json['attend'] == null ? null : TeamDay(json['attend'] as Map<String, dynamic>);
+  late final List<TeamLeave> leaveWaiting = _leave('leaveWaiting'), leaveDone = _leave('leaveDone');
+  List<TeamLeave> _leave(String name) => [for (final l in json[name] as List? ?? const []) TeamLeave(l as Map<String, dynamic>)];
 
   late final List<HubProblem> problems = [for (final p in (json['problems'] as Map?)?['items'] as List? ?? const []) HubProblem(p as Map<String, dynamic>)];
   int get openProblems => (json['problems'] as Map?)?['total'] as int? ?? 0;

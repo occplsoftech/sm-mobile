@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -93,8 +94,27 @@ class ApiClient {
 
   Future<dynamic> get(String path) => _signed((token) => web.get(_uri(path), headers: _bearer(token)), quick);
 
-  Future<dynamic> post(String path, [Map<String, dynamic> body = const {}]) => _signed(
-      (token) => web.post(_uri(path), headers: {..._bearer(token), 'Content-Type': 'application/json'}, body: jsonEncode(body)), quick);
+  /// [key]: a number of its own for the request, the same each time it is sent, so that the server does it once.
+  Future<dynamic> post(String path, [Map<String, dynamic> body = const {}, String? key]) => _signed(
+      (token) => web.post(_uri(path), headers: {..._bearer(token), 'Content-Type': 'application/json', 'X-Request-Key': ?key}, body: jsonEncode(body)), quick);
+
+  Future<dynamic> put(String path, Map<String, dynamic> body) => _signed(
+      (token) => web.put(_uri(path), headers: {..._bearer(token), 'Content-Type': 'application/json'}, body: jsonEncode(body)), quick);
+
+  /// The contents of a file of the server; null when it is gone or cannot be reached.
+  Future<Uint8List?> file(int id) async {
+    try {
+      final link = (await get('/api/smart/files/$id/link') as Map)['url'] as String;
+      final r = await _reach(() => web.get(Uri.parse(base).resolve(link)), quick);
+      return r.statusCode == 200 ? r.bodyBytes : null;
+    } on Refused {
+      return null;
+    } on TryLater {
+      return null;
+    } on SignInNeeded {
+      return null;
+    }
+  }
 
   /// [files]: name of the field and the path of a JPEG. The request is built anew for every try, as its files can be read once.
   Future<dynamic> postForm(String path, Map<String, String> fields, Map<String, String> files, {required String key}) =>
