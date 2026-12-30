@@ -11,7 +11,7 @@ import 'package:smart_maitrin/ui/app.dart';
 import 'package:smart_maitrin/ui/services.dart';
 
 import 'api_client_test.dart' show MemorySecrets;
-import 'app_test.dart' show FakePlace, FakeScanner, FakeSelfie;
+import 'app_test.dart' show FakePlace, FakeScanner, FakeSelfie, FakeTiles;
 import 'fake_office.dart';
 import 'fake_server.dart' show memoryDb, signIn;
 
@@ -44,7 +44,7 @@ void main() {
       db = await memoryDb();
       final api = ApiClient(base: 'http://x', web: office.client, secrets: MemorySecrets());
       s = Services(
-          api: api, db: db, sync: Sync(api: api, db: db, now: () => DateTime(2026, 12, 30, 9)), t: Texts(lang), place: FakePlace(), camera: _NoCamera(), scanner: FakeScanner().view, selfie: FakeSelfie().view,
+          api: api, db: db, sync: Sync(api: api, db: db, now: () => DateTime(2026, 12, 30, 9)), t: Texts(lang), place: FakePlace(), camera: _NoCamera(), scanner: FakeScanner().view, selfie: FakeSelfie().view, tiles: FakeTiles().view,
           phoneName: 'Redmi', appVersion: '1', newId: () => 'x', now: () => DateTime(2026, 12, 30, 9),
           receiptOut: (name, png, {required print}) async => receipts.add((name, png, print)),
           openLink: (u) async {

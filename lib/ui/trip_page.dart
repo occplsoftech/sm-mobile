@@ -6,6 +6,7 @@ import '../data/sync.dart';
 import 'all_page.dart';
 import 'home_page.dart';
 import 'look.dart';
+import 'map_page.dart';
 import 'services.dart';
 import 'stop_page.dart';
 
@@ -41,6 +42,7 @@ class TripPage extends StatelessWidget {
                         onPressed: () => startTrip(s, trip)),
                   if (out && left > 0) Tag(t('started'), Tone.good),
                   if (out && left == 0) Note(t('allDone'), Tone.good, icon: Icons.check_circle_outline),
+                  mapButton(c, s, trip),
                   if (trip.loaded) ...routeButton(c, s, trip),
                   for (final stop in trip.stops) _StopRow(trip, s.sync.view(stop)),
                   UpdateRow(s),

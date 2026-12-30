@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,9 @@ class FakePlace implements Place {
   Fix? fix = Fix(lat: 19.0702, lng: 72.88, accuracy: 12, at: DateTime(2026, 12, 30));
   PlaceProblem problem = PlaceProblem.off;
   PlaceProblem? opened;
+  final moves = StreamController<Fix>.broadcast();
+  @override
+  Stream<Fix> follow() => moves.stream;
   @override
   Future<Fix> find() async => fix ?? (throw PlaceUnknown(problem));
   @override
@@ -31,6 +35,16 @@ class FakeCamera implements Camera {
   Future<String?> take() async => (File('${dir.path}/c${n++}.jpg')..writeAsBytesSync([1, 2, 3])).path;
   @override
   Future<String?> lost() async => waiting;
+}
+
+/// Stands in for the pictures of the map: none are loaded in a test, which says itself that they came or failed.
+class FakeTiles {
+  late VoidCallback onShown, onFailed;
+  Widget view({required VoidCallback onShown, required VoidCallback onFailed}) {
+    this.onShown = onShown;
+    this.onFailed = onFailed;
+    return const SizedBox(key: Key('tiles'));
+  }
 }
 
 /// Stands in for the front camera, which is ready at once unless [broken].
@@ -99,7 +113,7 @@ void main() {
       camera = FakeCamera(dir);
       links.clear();
       s = Services(
-          api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, scanner: scanner.view, selfie: FakeSelfie(camera).view, phoneName: 'Redmi', appVersion: '1',
+          api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, scanner: scanner.view, selfie: FakeSelfie(camera).view, tiles: FakeTiles().view, phoneName: 'Redmi', appVersion: '1',
           newId: () => '00000000-0000-4000-8000-${'${n++}'.padLeft(12, '0')}', now: () => DateTime(2026, 12, 30, 9),
           receiptOut: (_, _, {required print}) async {},
           openLink: (u) async {

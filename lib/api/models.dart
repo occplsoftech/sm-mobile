@@ -26,6 +26,8 @@ class Trip {
   String get day => json['day'] as String;
   String? get routeName => json['routeName'] as String?;
   String get hubName => json['hubName'] as String? ?? '';
+  double? get hubLat => (json['hubLat'] as num?)?.toDouble();
+  double? get hubLng => (json['hubLng'] as num?)?.toDouble();
   String? get vehicle => json['vehicleRegNo'] as String?;
   String? get driver => json['driverName'] as String?;
   String? get staff => json['staffName'] as String?;
