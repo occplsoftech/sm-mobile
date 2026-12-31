@@ -94,8 +94,8 @@ class _LeavePageState extends State<LeavePage> with Sending {
                       child: OutlinedButton(
                           key: Key('kind-$k'), onPressed: busy ? null : () => _set(() => _kind = k),
                           style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 60), backgroundColor: _kind == k ? Look.pinkSoft : Look.tile,
-                              foregroundColor: _kind == k ? Look.pinkInk : Look.ink, side: BorderSide(width: 2.5, color: _kind == k ? Look.pink : Look.tile)),
+                              padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 60), backgroundColor: _kind == k ? Look.soft : Look.tile,
+                              foregroundColor: _kind == k ? Look.main : Look.ink, side: BorderSide(width: 2.5, color: _kind == k ? Look.main : Look.line)),
                           child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('l$k')))))),
           ])),
           TextField(
@@ -111,7 +111,7 @@ class _LeavePageState extends State<LeavePage> with Sending {
     final (state, tone) = leaveState(l);
     return Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Look.tile, borderRadius: BorderRadius.circular(22)),
+        decoration: Look.box(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
           Row(spacing: 8, children: [
             Expanded(child: Text(leaveDays(t, l, s.now()), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),

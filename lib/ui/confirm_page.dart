@@ -14,8 +14,11 @@ enum _Step { all, count, look }
 
 /// The school says how many of the given pads it got: all with one press, or the packets that came.
 class ConfirmPage extends StatefulWidget {
-  const ConfirmPage(this.given, {super.key});
+  const ConfirmPage(this.given, {super.key, this.fewer = false});
   final Given given;
+
+  /// The school said already that fewer came.
+  final bool fewer;
 
   @override
   State<ConfirmPage> createState() => _ConfirmPageState();
@@ -23,7 +26,7 @@ class ConfirmPage extends StatefulWidget {
 
 class _ConfirmPageState extends State<ConfirmPage> with Sending {
   late final _packets = TextEditingController(text: '${widget.given.packets}');
-  var _step = _Step.all;
+  late var _step = widget.fewer ? _Step.count : _Step.all;
 
   /// As the phone knows it now: after a refusal it was loaded again.
   Given get d => schoolDesk(Services.of(context))?.deliveries.where((x) => x.id == widget.given.id).firstOrNull ?? widget.given;
@@ -61,11 +64,11 @@ class _ConfirmPageState extends State<ConfirmPage> with Sending {
     final missing = gone == 1 ? t('missingPacket', num3(d.perPacket)) : t('missingPackets', num3(gone), num3(gone * d.perPacket));
     Widget round(String key, IconData icon, int by, bool strong) => IconButton.filled(
         key: Key(key), tooltip: t(key), onPressed: () => _by(by), icon: Icon(icon, size: 34),
-        style: IconButton.styleFrom(fixedSize: const Size.square(70), backgroundColor: strong ? Look.pink : Look.pinkSoft, foregroundColor: strong ? Colors.white : Look.pinkInk));
+        style: IconButton.styleFrom(fixedSize: const Size.square(70), backgroundColor: strong ? Look.main : Look.soft, foregroundColor: strong ? Colors.white : Look.main));
     return switch (_step) {
       _Step.all => WorkPage(title: t('padsReceived'), bottom: [
           ...problem,
-          FilledButton.icon(key: const Key('all-came'), style: Look.green52, onPressed: busy ? null : () => _confirm(d.pads), icon: const Icon(Icons.check, size: 28), label: Text(t('yesAll'))),
+          FilledButton.icon(key: const Key('all-came'), onPressed: busy ? null : () => _confirm(d.pads), icon: const Icon(Icons.check, size: 28), label: Text(t('yesAll'))),
           OutlinedButton(key: const Key('fewer'), onPressed: busy ? null : () => _to(_Step.count), child: Text(t('noFewer'))),
         ], children: [
           Center(child: ExcludeSemantics(child: Image.asset('assets/pack.png', width: 140))),
@@ -92,9 +95,9 @@ class _ConfirmPageState extends State<ConfirmPage> with Sending {
           if (n == null) Note(t('atMostPackets', num3(d.packets)), Tone.bad) else Text(t('pads', num3(pads)), textAlign: TextAlign.center, style: mid),
           if (gone > 0)
             Container(
-                padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Look.pinkSoft, borderRadius: BorderRadius.circular(22)),
+                padding: const EdgeInsets.all(16), decoration: Look.box(Look.badSoft),
                 child: Column(spacing: 4, children: [
-                  Text(missing, textAlign: TextAlign.center, style: mid.copyWith(color: Look.pinkInk)),
+                  Text(missing, textAlign: TextAlign.center, style: mid.copyWith(color: Look.badInk)),
                   Text(t('hubIsTold'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
                 ])),
         ]),

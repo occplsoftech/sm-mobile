@@ -13,6 +13,8 @@ import 'look.dart';
 import 'map_points.dart';
 import 'services.dart';
 import 'stop_page.dart';
+import 'tabs.dart';
+import 'work.dart';
 
 const _blue = Color(0xff1a73e8);
 
@@ -20,6 +22,21 @@ const _blue = Color(0xff1a73e8);
 Widget mapButton(BuildContext c, Services s, Trip? trip) => OutlinedButton.icon(
     key: const Key('map'), icon: const Icon(Icons.map_outlined), label: Text(s.t('map')),
     onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => MapPage(tripId: trip?.id))));
+
+/// The map in its tab: the way of the work that is left.
+class MapTab extends StatelessWidget {
+  const MapTab({super.key});
+
+  @override
+  Widget build(BuildContext context) => Live(builder: (c, s) {
+        final sync = s.sync, trip = mapTrip(sync, isoDay(s.now()));
+        if (trip == null && (sync.waste?.jobs ?? const []).isEmpty) {
+          final none = sync.hasTrips ? (sync.trips == null ? 'noTripsYet' : 'noTrips') : (sync.waste == null ? 'noWasteYet' : 'noWork');
+          return WorkPage(title: s.t('todaysMap'), children: [Note(s.t(none), Tone.plain, icon: Icons.map_outlined)]);
+        }
+        return MapPage(key: ValueKey(trip?.id), tripId: trip?.id);
+      });
+}
 
 /// The schools of the day on a map, and the same schools as a list when the map cannot be shown.
 class MapPage extends StatefulWidget {
@@ -157,7 +174,7 @@ class _MapPageState extends State<MapPage> {
         final points = trip == null ? wastePoints(s.sync) : tripPoints(s.sync, trip);
         final nowhere = !points.any((p) => p.placed);
         return Scaffold(
-            appBar: AppBar(title: Text(t('todaysMap'))),
+            appBar: AppBar(titleSpacing: InTab.of(c) ? 20 : null, title: Text(t('todaysMap'))),
             body: _noMap || nowhere ? _list(s, points, nowhere) : _whole(s, trip, points));
       });
 
@@ -187,15 +204,15 @@ class _MapPageState extends State<MapPage> {
                     options: MapOptions(
                         initialCameraFit: CameraFit.coordinates(
                             coordinates: [if (hub != null) at(hub), for (final p in placed) LatLng(p.lat!, p.lng!)],
-                            padding: const EdgeInsets.fromLTRB(48, 84, 48, 40), maxZoom: 16),
-                        minZoom: 4, maxZoom: 19, backgroundColor: const Color(0xffeae6e2),
+                            padding: const EdgeInsets.fromLTRB(48, 84, 84, 40), maxZoom: 16),
+                        minZoom: 4, maxZoom: 19, backgroundColor: const Color(0xffe6e8ec),
                         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
                         onTap: (_, _) => setState(() => _chosen = null)),
                     children: [
                       s.tiles(onShown: _onShown, onFailed: _failed),
                       PolylineLayer(polylines: [
                         for (final l in behind) Polyline(points: l.map(at).toList(), color: Look.green, strokeWidth: 5),
-                        for (final l in ahead) Polyline(points: l.map(at).toList(), color: Look.pink, strokeWidth: 5, pattern: const StrokePattern.dotted(spacingFactor: 2)),
+                        for (final l in ahead) Polyline(points: l.map(at).toList(), color: Look.main, strokeWidth: 5, pattern: const StrokePattern.dotted(spacingFactor: 2)),
                       ]),
                       if (_me != null)
                         CircleLayer(circles: [
@@ -218,17 +235,17 @@ class _MapPageState extends State<MapPage> {
                         alignment: Alignment.topLeft,
                         child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(color: Look.yellow, borderRadius: BorderRadius.circular(14)),
+                            decoration: BoxDecoration(color: Look.main, borderRadius: BorderRadius.circular(14)),
                             child: Text(t('workDone', points.where((p) => p.finished).length, points.length),
                                 textScaler: MediaQuery.textScalerOf(c).clamp(maxScaleFactor: 1.4),
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)))))),
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)))))),
                 Positioned(
                     right: 12, top: 12,
                     child: Material(
                         color: Colors.white, elevation: 3, borderRadius: BorderRadius.circular(16),
                         child: IconButton(
                             key: const Key('to-me'), onPressed: () => unawaited(_toMe(s)), tooltip: t('showMe'),
-                            constraints: const BoxConstraints(minWidth: 52, minHeight: 52), icon: const Icon(Icons.my_location, color: Look.pink)))),
+                            constraints: const BoxConstraints(minWidth: 52, minHeight: 52), icon: const Icon(Icons.my_location, color: Look.main)))),
                 Positioned(
                     right: 0, bottom: 0,
                     child: GestureDetector(
@@ -335,7 +352,7 @@ class _MapPageState extends State<MapPage> {
                 if (far != null) Text(s.t('straight', far), style: const TextStyle(fontSize: 15, color: Look.quiet)),
                 _tag(s, p),
               ])),
-              const Icon(Icons.chevron_right, color: Look.pink),
+              const Icon(Icons.chevron_right, color: Look.main),
             ])));
   }
 
@@ -346,7 +363,7 @@ class _MapPageState extends State<MapPage> {
       };
 
   Widget _tag(Services s, MapPoint p) =>
-      Tag(s.t(_word(p)), switch (p.state) { PointState.done => Tone.good, PointState.missed => Tone.watch, _ => Tone.plain });
+      Tag(s.t(_word(p)), switch (p.state) { PointState.done => Tone.good, PointState.missed => Tone.bad, _ => Tone.watch });
 }
 
 /// Two buttons beside each other, or one above the other when the letters are large.
@@ -362,9 +379,9 @@ class _Pair extends StatelessWidget {
 
 (Color, Color) _colours(PointState p) => switch (p) {
       PointState.done => (Look.green, Colors.white),
-      PointState.missed => (Look.yellowInk, Colors.white),
-      PointState.next => (Look.pink, Colors.white),
-      PointState.waiting => (Colors.white, Look.pinkInk),
+      PointState.missed => (Look.orange, Colors.white),
+      PointState.next => (Look.main, Colors.white),
+      PointState.waiting => (Colors.white, Look.main),
     };
 
 Widget _sign(MapPoint p, double size, Color ink) => switch (p.state) {
@@ -380,7 +397,7 @@ class _Number extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (back, ink) = _colours(p.state);
-    return CircleAvatar(radius: 20, backgroundColor: p.state == PointState.waiting ? Look.pinkSoft : back, child: _sign(p, 20, ink));
+    return CircleAvatar(radius: 20, backgroundColor: p.state == PointState.waiting ? Look.soft : back, child: _sign(p, 20, ink));
   }
 }
 
@@ -396,9 +413,9 @@ class _Pin extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = this.p;
     final (back, ink) = p == null ? (Look.ink, Colors.white) : _colours(p.state);
-    final edge = chosen ? Look.yellow : p?.state == PointState.waiting ? Look.pink : Colors.white;
+    final edge = chosen ? Look.yellow : p?.state == PointState.waiting ? Look.main : Colors.white;
     return Stack(alignment: Alignment.topCenter, children: [
-      Positioned(bottom: 0, child: CustomPaint(size: const Size(18, 14), painter: _Tip(p?.state == PointState.waiting ? Look.pink : back))),
+      Positioned(bottom: 0, child: CustomPaint(size: const Size(18, 14), painter: _Tip(p?.state == PointState.waiting ? Look.main : back))),
       Container(
           width: size, height: size, alignment: Alignment.center,
           decoration: BoxDecoration(

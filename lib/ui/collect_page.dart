@@ -54,7 +54,7 @@ class BinPicture extends StatelessWidget {
             Image.asset(done ? 'assets/bin_done.png' : 'assets/bin_todo.png', width: width, height: width * 1.15),
             Positioned(
                 left: width * .3, top: width * .467, width: width * .4, height: width * .4,
-                child: FittedBox(child: Text('$no', style: TextStyle(fontWeight: FontWeight.w700, color: done ? Look.greenInk : Look.pinkInk)))),
+                child: FittedBox(child: Text('$no', style: TextStyle(fontWeight: FontWeight.w700, color: done ? Look.greenInk : Look.main)))),
           ])));
 }
 
@@ -116,7 +116,7 @@ class CollectPage extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
               Text('${t('bin', b.no)}, ${b.washroom}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
               Wrap(spacing: 6, runSpacing: 4, children: [
-                if (!v.done) Tag(t('waiting'), Tone.plain)
+                if (!v.done) Tag(t('waiting'), Tone.watch)
                 else Tag(resultText(t, b), b.result == BinResult.notCollected ? Tone.bad : Tone.good),
                 if (v.unsent != null) Tag(t('unsentTag'), Tone.watch),
                 if (v.refused != null) Tag(t('refusedTag'), Tone.bad),

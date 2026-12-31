@@ -180,7 +180,7 @@ class _BinPageState extends State<BinPage> {
             ], <Widget>[
               if (_saving) const LinearProgressIndicator(),
               FilledButton.icon(
-                  key: const Key('save'), style: Look.green52, icon: const Icon(Icons.check, size: 28), label: Text(t('save')),
+                  key: const Key('save'), icon: const Icon(Icons.check, size: 28), label: Text(t('save')),
                   onPressed: _saving ? null : () => _save(job, at.$1)),
             ]),
         };
@@ -199,7 +199,7 @@ class _BinPageState extends State<BinPage> {
       return Semantics(
           button: true, selected: on,
           child: InkWell(
-              key: Key('bags-$n'), borderRadius: BorderRadius.circular(24),
+              key: Key('bags-$n'), borderRadius: BorderRadius.circular(20),
               onTap: () => _set(() {
                     _empty = false;
                     if (n < 6 || !many) _bags = n;
@@ -207,7 +207,7 @@ class _BinPageState extends State<BinPage> {
               child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                      color: on ? Look.pinkSoft : Look.tile, borderRadius: BorderRadius.circular(24), border: Border.all(color: on ? Look.pink : Look.tile, width: 4)),
+                      color: on ? Look.soft : Look.tile, borderRadius: BorderRadius.circular(20), border: Border.all(color: on ? Look.main : Look.line, width: on ? 4 : 1.5)),
                   child: Column(children: [
                     ExcludeSemantics(child: Image.asset('assets/bag.png', width: 48)),
                     Text(n < 6 ? '$n' : '6+', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
@@ -227,7 +227,7 @@ class _BinPageState extends State<BinPage> {
         ]),
       OutlinedButton.icon(
           key: const Key('noWaste'), icon: Icon(_empty ? Icons.check : Icons.block), label: Text(t('noWaste')),
-          style: _empty ? OutlinedButton.styleFrom(side: const BorderSide(color: Look.pink, width: 4)) : null,
+          style: _empty ? OutlinedButton.styleFrom(side: const BorderSide(color: Look.main, width: 4)) : null,
           onPressed: () => _set(() => _empty = true)),
     ];
   }

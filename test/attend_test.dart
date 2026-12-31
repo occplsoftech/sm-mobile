@@ -93,9 +93,10 @@ void main() {
     expect(form['takenAt'], DateTime(2026, 12, 30, 8, 52).toUtc().toIso8601String());
     expect((form['sentAt'], form['lat'], form['mocked']), (form['takenAt'], '19.0702', 'false'));
     await tap(w, 'go-on');
-    expect(find.text('Came at 08:52'), findsOneWidget);
     expect(find.byKey(const Key('come')), findsNothing);
     expect(find.byKey(const Key('start')), findsOneWidget);
+    await tap(w, 'nav-attend');
+    expect(find.text('Came at 08:52'), findsOneWidget);
   });
 
   testWidgets('the work is never held up: a tap on it opens it, and attendance stays one tap away', (w) async {
@@ -117,6 +118,7 @@ void main() {
     expect(find.text('Attendance marked'), findsOneWidget);
     expect(find.text('No network. Saved on the phone, it goes by itself later.'), findsOneWidget);
     await tap(w, 'go-on');
+    await tap(w, 'nav-attend');
     expect(find.text('Came at 08:52'), findsOneWidget);
     now = DateTime(2026, 12, 30, 11, 30);
     server.online = true;
@@ -183,6 +185,7 @@ void main() {
     expect(find.text('17:02'), findsOneWidget);
     expect(find.text('8 hours 10 minutes'), findsOneWidget);
     await tap(w, 'go-on');
+    await tap(w, 'nav-attend');
     expect(find.text('08:52 to 17:02'), findsOneWidget);
     expect(server.presses.map((p) => p.$1), ['in', 'out']);
     now = DateTime(2026, 12, 30, 18);
@@ -195,6 +198,7 @@ void main() {
     await come(w);
     await tap(w, 'go-on');
     now = DateTime(2026, 12, 30, 17, 2);
+    await tap(w, 'nav-attend');
     await tap(w, 'end');
     expect(find.text('It is 17:02. Have you finished work for today?'), findsOneWidget);
     expect(server.presses, hasLength(1));
@@ -256,13 +260,13 @@ void main() {
     await begin(w, set: (f) => f.attends = false);
     expect(s.sync.offline, isFalse);
     expect(find.byKey(const Key('come')), findsNothing);
-    expect(find.byKey(const Key('my-month')), findsNothing);
+    expect(find.byKey(const Key('nav-attend')), findsNothing);
     expect(find.byKey(const Key('start')), findsOneWidget);
   });
 
   testWidgets('shows the month, one day of it, and another month', (w) async {
     await begin(w);
-    await tap(w, 'my-month');
+    await tap(w, 'nav-attend');
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('19'), findsWidgets);
     expect(find.text('158'), findsOneWidget);
@@ -281,7 +285,7 @@ void main() {
 
   testWidgets('asks for leave, and takes it back', (w) async {
     await begin(w);
-    await tap(w, 'my-month');
+    await tap(w, 'nav-attend');
     await tap(w, 'ask-leave');
     await tap(w, 'first');
     await w.tap(find.text('OK'));
@@ -304,7 +308,6 @@ void main() {
     expect(find.text('Leave asked for'), findsOneWidget);
     expect((server.leaves.single['first'], server.leaves.single['last'], server.leaves.single['kind']), ('2026-12-30', '2026-12-31', 'CASUAL'));
     await tap(w, 'go-on');
-    await tap(w, 'my-month');
     await tap(w, 'ask-leave');
     expect(find.text('30-12 to 31-12'), findsOneWidget);
     await tap(w, 'back-4');
@@ -314,9 +317,8 @@ void main() {
   for (final lang in Lang.values) {
     testWidgets('fits a small phone with large text, ${lang.name}', (w) async {
       await begin(w, lang: lang, text: 1.6, size: const Size(320, 568));
-      await tap(w, 'my-month');
+      await tap(w, 'nav-attend');
       await tap(w, 'ask-leave');
-      await tap(w, 'back');
       await tap(w, 'back');
       await come(w);
       await tap(w, 'go-on');

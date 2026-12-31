@@ -59,6 +59,7 @@ class _SmartMaitrinAppState extends State<SmartMaitrinApp> with WidgetsBindingOb
     final inside = s.api.person != null && !s.sync.signInNeeded;
     if (inside == _inside) return;
     _navigator.currentState?.popUntil((r) => r.isFirst);
+    s.go(firstTab);
     setState(() => _inside = inside);
   }
 
@@ -75,5 +76,5 @@ class _SmartMaitrinAppState extends State<SmartMaitrinApp> with WidgetsBindingOb
               locale: Locale(s.t.lang.name),
               supportedLocales: [for (final l in Lang.values) Locale(l.name)],
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              home: !_inside ? const LoginPage() : !s.sync.hasDesk ? const HomePage() : s.api.person?.role == 'MANAGER' ? const ManagerPage() : const SchoolPage())));
+              home: !_inside ? const LoginPage() : !s.sync.hasDesk ? const FieldTabs() : s.api.person?.role == 'MANAGER' ? const ManagerTabs() : const SchoolTabs())));
 }

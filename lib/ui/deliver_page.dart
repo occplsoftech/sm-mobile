@@ -243,7 +243,7 @@ class _DeliverPageState extends State<DeliverPage> {
             ], <Widget>[
               if (_saving) const LinearProgressIndicator(),
               FilledButton.icon(
-                  key: const Key('save'), style: Look.green52, icon: const Icon(Icons.check, size: 28), label: Text(t('save')),
+                  key: const Key('save'), icon: const Icon(Icons.check, size: 28), label: Text(t('save')),
                   onPressed: _saving || (_fix == null && _finding) ? null : () => _save(trip, stop)),
             ]),
         };

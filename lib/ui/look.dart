@@ -1,16 +1,30 @@
 import 'package:flutter/material.dart';
 
-/// The colours of the packet.
+/// Dark blue is what one touches. A strong colour always means the same: green is done, orange is left, blue is pads and bags, red is a problem.
 abstract final class Look {
-  static const pink = Color(0xffd4006f), pinkDark = Color(0xffa80058), green = Color(0xff118040), yellow = Color(0xffffe500);
-  static const ink = Color(0xff2b1220), quiet = Color(0xff6d4a5c), line = Color(0xffe9c6d7), page = Colors.white, tile = Color(0xfffbf3f7), dark = Color(0xff30282c);
-  static const greenSoft = Color(0xffe3f5e9), yellowSoft = Color(0xfffff6b8), pinkSoft = Color(0xffffe3f0);
-  static const greenInk = Color(0xff0b5a2c), yellowInk = Color(0xff5c4600), pinkInk = Color(0xffa80058);
+  static const main = Color(0xff1c2b4a), soft = Color(0xffe8ebf2);
+  static const green = Color(0xff1f7a36), orange = Color(0xffa84a00), blue = Color(0xff155f9e), red = Color(0xffb3261e), purple = Color(0xff5a2ca0);
+  static const ink = Color(0xff172033), quiet = Color(0xff535d70), line = Color(0xffdde1ea), page = Color(0xfff5f6f9), tile = Colors.white, dark = Color(0xff12161f);
+  static const greenSoft = Color(0xffe0f2e4), yellowSoft = Color(0xfffff0c9), badSoft = Color(0xfffde4de);
+  static const greenInk = Color(0xff17602a), yellowInk = Color(0xff6b4700), badInk = Color(0xffa5311a);
+
+  /// Only for what must be seen on a photo or a map: the frame of the scanner, the touched school.
+  static const yellow = Color(0xffffe500);
+
+  static const corners = BorderRadius.all(Radius.circular(20));
+  static const frame = RoundedRectangleBorder(borderRadius: corners, side: BorderSide(color: line));
+
+  /// A white card with a thin line, or one of a soft colour.
+  static BoxDecoration box([Color? back]) =>
+      BoxDecoration(color: back ?? tile, borderRadius: corners, border: Border.all(color: back ?? line));
+
+  /// The one button of a page that is itself coloured.
+  static final onColour = FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: main);
 
   static ThemeData theme() {
-    final scheme = ColorScheme.fromSeed(seedColor: pink).copyWith(
-        primary: pink, onPrimary: Colors.white, secondary: green, onSecondary: Colors.white, surface: Colors.white, onSurface: ink,
-        onSurfaceVariant: quiet, error: const Color(0xffb3001b), outline: quiet, outlineVariant: line);
+    final scheme = ColorScheme.fromSeed(seedColor: main).copyWith(
+        primary: main, onPrimary: Colors.white, secondary: green, onSecondary: Colors.white, surface: Colors.white, onSurface: ink, secondaryContainer: main, onSecondaryContainer: Colors.white,
+        onSurfaceVariant: quiet, error: red, outline: quiet, outlineVariant: line);
     const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20)));
     const big = Size.fromHeight(64), soft = Size.fromHeight(54), text = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
     return ThemeData(
@@ -21,7 +35,7 @@ abstract final class Look {
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: big, shape: shape, textStyle: text.copyWith(fontSize: 20))),
         outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
-                minimumSize: soft, shape: shape, textStyle: text, backgroundColor: pinkSoft, foregroundColor: pinkInk, side: BorderSide.none)),
+                minimumSize: soft, shape: shape, textStyle: text, backgroundColor: Colors.white, foregroundColor: main, side: const BorderSide(color: main, width: 1.5))),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), textStyle: text)),
         inputDecorationTheme: const InputDecorationTheme(
             filled: true, fillColor: Colors.white, errorMaxLines: 4, helperMaxLines: 4,
@@ -29,10 +43,8 @@ abstract final class Look {
             border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(20)))),
         cardTheme: const CardThemeData(
             color: tile, elevation: 0, margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(24)))));
+            shape: frame));
   }
-
-  static final green52 = FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white);
 }
 
 enum Tone { good, watch, bad, plain }
@@ -40,8 +52,8 @@ enum Tone { good, watch, bad, plain }
 (Color, Color) tones(Tone t) => switch (t) {
       Tone.good => (Look.greenSoft, Look.greenInk),
       Tone.watch => (Look.yellowSoft, Look.yellowInk),
-      Tone.bad => (Look.pinkSoft, Look.pinkInk),
-      Tone.plain => (const Color(0xfff4e9ee), Look.quiet),
+      Tone.bad => (Look.badSoft, Look.badInk),
+      Tone.plain => (Look.soft, Look.main),
     };
 
 class Tag extends StatelessWidget {

@@ -27,14 +27,14 @@ class AttendAsk extends StatelessWidget {
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
-              decoration: BoxDecoration(color: Look.yellowSoft, borderRadius: BorderRadius.circular(32)),
+              decoration: Look.box(Look.yellowSoft),
               child: Column(spacing: 6, children: [
                 const Icon(Icons.schedule, size: 46, color: Look.yellowInk),
                 Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, height: 1.3, fontWeight: FontWeight.w700)),
                 if (state != 'OFF' && state != 'LEAVE') Text(t('aStartsAt', s.sync.attend!.start), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Look.yellowInk)),
               ])),
           FilledButton.icon(
-              key: const Key('come'), onPressed: come, style: Look.green52.copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(92))),
+              key: const Key('come'), onPressed: come, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(92)),
               icon: Icon(s.sync.attend!.selfie ? Icons.photo_camera_outlined : Icons.check, size: 30), label: Text(cameText(s), style: const TextStyle(fontSize: 28))),
         ]);
       });
@@ -50,7 +50,7 @@ class AttendStrip extends StatelessWidget {
         final t = s.t, start = work.start, end = work.end, long = start == null ? null : (end ?? s.now()).difference(start).inMinutes, photo = work.told?.photo;
         return Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Look.greenSoft, borderRadius: BorderRadius.circular(26)),
+            decoration: BoxDecoration(color: Look.greenSoft, borderRadius: BorderRadius.circular(20)),
             child: Row(spacing: 14, children: [
               photo == null ? const Dot(icon: Icons.check, back: Look.green, size: 52) : Face(photo, s.api.person?.name ?? '', size: 52),
               Expanded(
@@ -106,26 +106,6 @@ class _EndButtonState extends State<EndButton> {
     return widget.big
         ? FilledButton.icon(key: const Key('end'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(84), textStyle: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700)), onPressed: press, icon: icon, label: text)
         : OutlinedButton.icon(key: const Key('end'), onPressed: press, icon: icon, label: text);
-  }
-}
-
-/// The way to the own month, at the bottom of the first page.
-class MyMonthRow extends StatelessWidget {
-  const MyMonthRow({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Services.of(context), t = s.t;
-    return InkWell(
-        key: const Key('my-month'),
-        onTap: () => unawaited(open<void>(context, const MyMonthPage())),
-        child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
-            child: Row(spacing: 8, children: [
-              Expanded(flex: 3, child: Text(t('aMine'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-              Expanded(flex: 2, child: Text(t.one('aMonths', s.now().month - 1), textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, color: Look.quiet))),
-              const Icon(Icons.chevron_right, color: Look.quiet),
-            ])));
   }
 }
 

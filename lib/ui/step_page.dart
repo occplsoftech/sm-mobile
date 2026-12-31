@@ -38,7 +38,7 @@ class StepPage extends StatelessWidget {
                                     child: Container(
                                         height: 7,
                                         decoration: BoxDecoration(
-                                            color: i <= step ? Look.pink : const Color(0xfff3dfe8), borderRadius: BorderRadius.circular(4)))),
+                                            color: i <= step ? Look.main : Look.line, borderRadius: BorderRadius.circular(4)))),
                             ]))),
                         Expanded(
                             child: SingleChildScrollView(
@@ -74,9 +74,9 @@ class PhotoView extends StatelessWidget {
       aspectRatio: 1,
       child: Container(
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: Look.tile, borderRadius: BorderRadius.circular(24)),
+          decoration: Look.box(),
           child: path == null
-              ? const ExcludeSemantics(child: Icon(Icons.photo_camera_outlined, size: 96, color: Look.pink))
+              ? const ExcludeSemantics(child: Icon(Icons.photo_camera_outlined, size: 96, color: Look.main))
               : Image.file(File(path!), fit: BoxFit.cover, cacheWidth: 1000, semanticLabel: label,
                   errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, size: 60, color: Look.quiet))));
 }
@@ -117,6 +117,6 @@ class Answer extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       child: Image.file(File(photo!), width: 64, height: 64, fit: BoxFit.cover, cacheWidth: 200, excludeFromSemantics: true,
                           errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, size: 40))),
-                const Icon(Icons.edit_outlined, color: Look.pinkInk, size: 22),
+                const Icon(Icons.edit_outlined, color: Look.main, size: 22),
               ]))));
 }
