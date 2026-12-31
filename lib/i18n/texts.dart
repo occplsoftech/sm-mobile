@@ -37,6 +37,15 @@ const Map<String, List<String>> texts = {
   'maitrin': ['Maitrin', 'मैत्रीण', 'मैत्रिन'],
   'hub': ['Hub', 'हब', 'हब'],
   'pads': ['{x} pads', '{x} पॅड', '{x} पैड'],
+  'cartons': ['{x} cartons', '{x} कार्टन', '{x} कार्टन'],
+  'carton1': ['1 carton', '1 कार्टन', '1 कार्टन'],
+  'routeName': ['Route', 'मार्ग', 'रूट'],
+  'startedAt': ['Started', 'निघाली', 'निकली'],
+  'workHistory': ['Finished work', 'झालेले काम', 'पूरा हुआ काम'],
+  'seeDone': ['See what was done', 'काय काम झाले ते पाहा', 'क्या काम हुआ देखें'],
+  'earlierTrips': ['Earlier trips', 'आधीच्या फेऱ्या', 'पहले की फेरियाँ'],
+  'noEarlier': ['There are no earlier trips.', 'आधीची फेरी नाही.', 'पहले की कोई फेरी नहीं है.'],
+  'showMore': ['Show more', 'आणखी दाखवा', 'और दिखाएँ'],
   'packets': ['{x} packets', '{x} पाकिटे', '{x} पैकेट'],
   'notLoaded': ['The hub has not loaded the pads yet. Update when the vehicle is loaded, before you leave.', 'हबने अजून गाडीत पॅड भरलेले नाहीत. गाडी भरल्यावर, निघण्यापूर्वी अद्ययावत करा.', 'हब ने अभी गाड़ी में पैड नहीं भरे हैं. गाड़ी भरने के बाद, निकलने से पहले अपडेट करें.'],
   'startTrip': ['Start trip', 'फेरी सुरू करा', 'फेरी शुरू करें'],
@@ -75,10 +84,8 @@ const Map<String, List<String>> texts = {
   'toGive': ['To give', 'द्यायचे', 'देना है'],
   'givePads': ['Give pads', 'पॅड द्या', 'पैड दें'],
   'markNotServed': ['Could not give pads', 'पॅड देता आले नाहीत', 'पैड नहीं दे सके'],
-  'givenLine': ['{x} pads given, {y} were left', '{x} पॅड दिले, {y} शिल्लक होते', '{x} पैड दिए, {y} बचे थे'],
+  'givenLine': ['{x} pads given', '{x} पॅड दिले', '{x} पैड दिए'],
   // delivery
-  'padsLeft': ['Pads left from last month', 'मागील महिन्याचे शिल्लक पॅड', 'पिछले महीने के बचे पैड'],
-  'padsLeftHelp': ['Count them. Enter 0 when none are left.', 'मोजा. काही शिल्लक नसल्यास ० टाका.', 'गिनें. कुछ न बचा हो तो 0 डालें.'],
   'padsGiven': ['Pads given now', 'आता दिलेले पॅड', 'अभी दिए गए पैड'],
   'padsGivenHelp': ['Planned: {x} pads. One packet has {y}.', 'नियोजित: {x} पॅड. एका पाकिटात {y}.', 'तय: {x} पैड. एक पैकेट में {y}.'],
   'photoHandover': ['Photo of the handover', 'पॅड देतानाचा फोटो', 'पैड देते समय की फोटो'],
@@ -89,8 +96,9 @@ const Map<String, List<String>> texts = {
   'cameraFailed': ['The camera could not be opened. Allow the camera in the phone settings.', 'कॅमेरा उघडला नाही. फोनच्या सेटिंगमध्ये कॅमेऱ्याला परवानगी द्या.', 'कैमरा नहीं खुला. फ़ोन की सेटिंग में कैमरे की अनुमति दें.'],
   'location': ['Location', 'ठिकाण', 'जगह'],
   'finding': ['Finding your location. This can take a minute.', 'तुमचे ठिकाण शोधत आहे. एक मिनिट लागू शकते.', 'आपकी जगह ढूँढ रहे हैं. एक मिनट लग सकता है.'],
-  'atSchool': ['At the school, {x} m away', 'शाळेजवळ आहात, अंतर {x} मी', 'स्कूल के पास हैं, दूरी {x} मी'],
-  'farFromSchool': ['{x} m from the school. You can save, but the Manager will check it.', 'शाळेपासून {x} मी दूर. जतन करता येईल, पण मॅनेजर तपासेल.', 'स्कूल से {x} मी दूर. सहेज सकते हैं, पर मैनेजर जाँच करेगा.'],
+  'atSchool': ['Location saved. {x} m from the school.', 'ठिकाण जतन झाले. शाळेपासून {x} मी.', 'जगह सहेजी गई. स्कूल से {x} मी.'],
+  'farFromSchool': ['Location saved. {x} m from the school. You can go on, but the Manager will check it.', 'ठिकाण जतन झाले. शाळेपासून {x} मी दूर. पुढे जाता येईल, पण मॅनेजर तपासेल.', 'जगह सहेजी गई. स्कूल से {x} मी दूर. आगे बढ़ सकते हैं, पर मैनेजर जाँच करेगा.'],
+  'placeSaved': ['Location saved', 'ठिकाण जतन झाले', 'जगह सहेजी गई'],
   'found': ['Location found', 'ठिकाण सापडले', 'जगह मिल गई'],
   'placeOff': ['Location is off. Turn it on.', 'फोनचे लोकेशन बंद आहे. ते चालू करा.', 'फ़ोन का लोकेशन बंद है. उसे चालू करें.'],
   'placeDenied': ['Allow this app to use the location.', 'या ॲपला लोकेशन वापरण्याची परवानगी द्या.', 'इस ऐप को लोकेशन की अनुमति दें.'],
@@ -101,8 +109,7 @@ const Map<String, List<String>> texts = {
   'savedDelivery': ['Delivery saved', 'वितरण जतन झाले', 'वितरण सहेजा गया'],
   'enterPads': ['Enter 0 to {x} pads', '० ते {x} पॅड टाका', '0 से {x} पैड डालें'],
   'wholePackets': ['Enter whole packets of {x}', '{x} च्या पूर्ण पाकिटांत टाका', '{x} के पूरे पैकेट में डालें'],
-  'enterLeft': ['Enter the pads that are left, or 0', 'शिल्लक पॅड टाका, नसल्यास ०', 'बचे हुए पैड डालें, नहीं तो 0'],
-  'useNotServed': ['Nothing was given: go back and choose "Could not give pads"', 'काहीच दिले नाही: मागे जा आणि "पॅड देता आले नाहीत" निवडा', 'कुछ नहीं दिया: पीछे जाएँ और "पैड नहीं दे सके" चुनें'],
+  'useNotServed': ['Nothing was given: choose "Could not give pads" below', 'काहीच दिले नाही: खाली "पॅड देता आले नाहीत" निवडा', 'कुछ नहीं दिया: नीचे "पैड नहीं दे सके" चुनें'],
   'checkForm': ['Please check what is marked in red.', 'लाल रंगातील माहिती तपासा.', 'लाल रंग की जानकारी जाँचें.'],
   // not served
   'whyNot': ['Why could the pads not be given?', 'पॅड का देता आले नाहीत?', 'पैड क्यों नहीं दे सके?'],
@@ -111,6 +118,16 @@ const Map<String, List<String>> texts = {
   'rRefused': ['School refused the pads', 'शाळेने पॅड घेतले नाहीत', 'स्कूल ने पैड नहीं लिए'],
   'rRoad': ['Road is blocked', 'रस्ता बंद आहे', 'रास्ता बंद है'],
   'rBreakdown': ['Vehicle broke down', 'गाडी बिघडली', 'गाड़ी ख़राब हो गई'],
+  'rTime': ['No time left today', 'आज वेळ उरला नाही', 'आज समय नहीं बचा'],
+  'rHub': ['The hub did not load the pads', 'हबने गाडीत पॅड भरले नाहीत', 'हब ने गाड़ी में पैड नहीं भरे'],
+  'unable': ['Unable to deliver', 'वितरण करता येणार नाही', 'वितरण नहीं हो सकेगा'],
+  'whyTrip': ['Why can this trip not be done? The reason is saved for every school that is left.', 'ही फेरी का करता येणार नाही? हे कारण बाकी असलेल्या प्रत्येक शाळेसाठी जतन होईल.', 'यह फेरी क्यों नहीं हो सकेगी? यह कारण हर बाक़ी स्कूल के लिए सहेजा जाएगा.'],
+  'tripNotDone': ['This trip is not done: {x}', 'ही फेरी होणार नाही: {x}', 'यह फेरी नहीं होगी: {x}'],
+  'kNotStarted': ['Trip not done', 'फेरी झाली नाही', 'फेरी नहीं हुई'],
+  'endLeft': ['This work is left. Give the reason for each one.', 'हे काम बाकी आहे. प्रत्येकाचे कारण द्या.', 'यह काम बाक़ी है. हर एक का कारण दें.'],
+  'giveReason': ['Choose the reason', 'कारण निवडा', 'कारण चुनें'],
+  'reasonAll': ['One reason for all', 'सर्वांसाठी एकच कारण', 'सबके लिए एक ही कारण'],
+  'notLoadedTrip': ['The pads are not loaded', 'पॅड भरलेले नाहीत', 'पैड नहीं भरे हैं'],
   'rOther': ['Other reason', 'इतर कारण', 'दूसरा कारण'],
   'reasonShort': ['Write the reason in at least 3 letters', 'कारण किमान ३ अक्षरांत लिहा', 'कारण कम से कम 3 अक्षरों में लिखें'],
   'save': ['Save', 'जतन करा', 'सहेजें'],
@@ -141,6 +158,10 @@ const Map<String, List<String>> texts = {
   'bin': ['Dustbin {x}', 'कचरापेटी {x}', 'कूड़ादान {x}'],
   'scan': ['Scan QR code', 'QR कोड स्कॅन करा', 'QR कोड स्कैन करें'],
   'aim': ['Hold the QR code of the dustbin inside the yellow frame', 'कचरापेटीवरील QR कोड पिवळ्या चौकटीत धरा', 'कूड़ेदान का QR कोड पीले चौकोर में रखें'],
+  'safeFirst': ['Before the first dustbin', 'पहिल्या कचरापेटीआधी', 'पहले कूड़ेदान से पहले'],
+  'safeHelp': ['Put on both, then touch each one.', 'दोन्ही घाला, मग प्रत्येकावर टॅप करा.', 'दोनों पहनें, फिर हर एक पर टैप करें.'],
+  'gloves': ['I am wearing gloves', 'मी हातमोजे घातले आहेत', 'मैंने दस्ताने पहने हैं'],
+  'mask': ['I am wearing a mask', 'मी मास्क लावला आहे', 'मैंने मास्क पहना है'],
   'typeCode': ['Type the code', 'कोड टाइप करा', 'कोड टाइप करें'],
   'codeLabel': ['The 12 letters below the QR code', 'QR कोडखालील १२ अक्षरे', 'QR कोड के नीचे के 12 अक्षर'],
   'nextStep': ['Next', 'पुढे', 'आगे'],
@@ -194,7 +215,6 @@ const Map<String, List<String>> texts = {
   'binsLine': ['{x} dustbins', '{x} कचरापेट्या', '{x} कूड़ेदान'],
   'binLine': ['1 dustbin', '1 कचरापेटी', '1 कूड़ादान'],
   'whichBin': ['Which dustbin?', 'कोणती कचरापेटी?', 'कौन सा कूड़ादान?'],
-  'noneLeft': ['None left', 'काही शिल्लक नाही', 'कुछ नहीं बचा'],
   'notWeighed': ['Not weighed', 'वजन केले नाही', 'वज़न नहीं किया'],
   'isRight': ['Is this right?', 'हे बरोबर आहे का?', 'क्या यह सही है?'],
   'sendsLater': ['Will be sent when there is network', 'नेटवर्क आल्यावर पाठवले जाईल', 'नेटवर्क आने पर भेजा जाएगा'],
@@ -284,6 +304,70 @@ const Map<String, List<String>> texts = {
   'notConfirmedYet': ['the school has not confirmed yet', 'शाळेने अजून मान्य केले नाही', 'स्कूल ने अभी पुष्टि नहीं की'],
   'confirmedShort': ['confirmed by the school', 'शाळेने मान्य केले', 'स्कूल ने पुष्टि की'],
   'missingShort': ['{x} missing', '{x} कमी', '{x} कम'],
+  'padsHere': ['Pads at the hub, to load and to return', 'हबवरील पॅड, भरणे आणि परत करणे', 'हब के पैड, भरना और लौटाना'],
+  'comingPads': ['On the way to the hub', 'हबकडे येत आहेत', 'हब की ओर आ रहे हैं'],
+  'receiveThem': ['Touch when they have arrived', 'पोहोचल्यावर टॅप करा', 'पहुँचने पर टैप करें'],
+  'howManyArrived': ['How many pads arrived?', 'किती पॅड आले?', 'कितने पैड आए?'],
+  'receivePads': ['Pads received', 'पॅड मिळाले', 'पैड मिले'],
+  'padsMissing': ['{x} pads are missing. The hub is told.', '{x} पॅड कमी आहेत. हबला कळवले जाईल.', '{x} पैड कम हैं. हब को बताया जाएगा.'],
+  'between0': ['Enter 0 to {x}', '० ते {x} टाका', '0 से {x} डालें'],
+  'toLoad': ['Load the vehicle', 'गाडी भरा', 'गाड़ी भरें'],
+  'isOut': ['On the way', 'वाटेत', 'रास्ते में'],
+  'toReturn': ['Return the unused pads', 'उरलेले पॅड परत करा', 'बचे पैड लौटाएँ'],
+  'loadedNow': ['The vehicle is loaded', 'गाडी भरली आहे', 'गाड़ी भर गई है'],
+  'loadIt': ['The pads are in the vehicle', 'पॅड गाडीत ठेवले', 'पैड गाड़ी में रख दिए'],
+  'notEnoughHub': ['The hub has too few pads: {x}', 'हबवर पॅड कमी आहेत: {x}', 'हब पर पैड कम हैं: {x}'],
+  'overRoom': ['The vehicle has room for {x} cartons. {y} too many.', 'गाडीत {x} कार्टन मावतात. {y} जास्त आहेत.', 'गाड़ी में {x} कार्टन आते हैं. {y} ज़्यादा हैं.'],
+  'howManyBack': ['How many pads come back?', 'किती पॅड परत आले?', 'कितने पैड वापस आए?'],
+  'nothingBack': ['Nothing is left on the vehicle.', 'गाडीत काही उरले नाही.', 'गाड़ी में कुछ नहीं बचा.'],
+  'returnPads': ['Return and end the trip', 'परत करा आणि फेरी संपवा', 'लौटाएँ और फेरी ख़त्म करें'],
+  'padsBack': ['Pads are back at the hub', 'पॅड हबवर परत आले', 'पैड हब पर वापस आ गए'],
+  'noStockYet': ['There are no pads at the hub.', 'हबवर पॅड नाहीत.', 'हब पर पैड नहीं हैं.'],
+  'fitBins': ['Dustbins and labels', 'कचरापेट्या आणि लेबल', 'कूड़ेदान और लेबल'],
+  'fitBinsSub': ['Fit, photo, check and print labels', 'बसवणे, फोटो, लेबल तपासणे आणि छापणे', 'लगाना, फ़ोटो, लेबल जाँचना और छापना'],
+  'fittedOf': ['{x} of {y} fitted', '{y} पैकी {x} बसवल्या', '{y} में से {x} लगे'],
+  'brokenCount': ['{x} broken', '{x} तुटलेल्या', '{x} टूटे'],
+  'noBinsYet': ['No dustbins yet', 'अजून कचरापेटी नाही', 'अभी कूड़ेदान नहीं'],
+  'binsWait': ['To fit', 'बसवायच्या', 'लगाने हैं'],
+  'binNew': ['Not fitted yet', 'अजून बसवली नाही', 'अभी नहीं लगा'],
+  'binFitted': ['Fitted', 'बसवली', 'लगा है'],
+  'binBroken': ['Broken', 'तुटली', 'टूटा है'],
+  'binGone': ['Removed', 'काढली', 'हटाया गया'],
+  'fittedOn': ['Fitted on {x}', '{x} रोजी बसवली', '{x} को लगा'],
+  'markFitted': ['Fitted today', 'आज बसवली', 'आज लगाया'],
+  'fittedEarlier': ['Fitted on another day', 'दुसऱ्या दिवशी बसवली', 'किसी और दिन लगाया'],
+  'photoSaved': ['Photo saved', 'फोटो जतन झाला', 'फ़ोटो सहेजी गई'],
+  'markBroken': ['It is broken', 'ती तुटली आहे', 'यह टूटा है'],
+  'whatBroken': ['What is broken?', 'काय तुटले आहे?', 'क्या टूटा है?'],
+  'brokenTold': ['Your manager will replace this dustbin.', 'तुमचे मॅनेजर ही कचरापेटी बदलतील.', 'आपके मैनेजर यह कूड़ेदान बदलेंगे.'],
+  'newLabel': ['Make a new label', 'नवीन लेबल बनवा', 'नया लेबल बनाएँ'],
+  'whyLabel': ['Why is a new label needed? The old one stops working.', 'नवीन लेबल का हवे? जुने लेबल चालणार नाही.', 'नया लेबल क्यों चाहिए? पुराना काम नहीं करेगा.'],
+  'printNew': ['Print the new label and stick it on the dustbin.', 'नवीन लेबल छापा आणि कचरापेटीवर चिकटवा.', 'नया लेबल छापें और कूड़ेदान पर चिपकाएँ.'],
+  'labels': ['Print labels', 'लेबल छापा', 'लेबल छापें'],
+  'labelsN': ['{x} labels', '{x} लेबल', '{x} लेबल'],
+  'labelsHelp': ['Print on A4 paper in full size (100%).', 'A4 कागदावर पूर्ण आकारात (100%) छापा.', 'A4 काग़ज़ पर पूरे आकार (100%) में छापें.'],
+  'notPrinted': ['Label not printed', 'लेबल छापलेले नाही', 'लेबल नहीं छपा'],
+  'checkLabel': ['Check a label', 'लेबल तपासा', 'लेबल जाँचें'],
+  'labelRight': ['The label is right', 'लेबल बरोबर आहे', 'लेबल सही है'],
+  'labelOld': ['This label is cancelled. Take it off and use the new one.', 'हे लेबल रद्द झाले आहे. ते काढा आणि नवीन वापरा.', 'यह लेबल रद्द है. इसे हटाएँ और नया लगाएँ.'],
+  'labelUnknown': ['This is not the label of a dustbin of your hub.', 'हे तुमच्या हबच्या कचरापेटीचे लेबल नाही.', 'यह आपके हब के कूड़ेदान का लेबल नहीं है.'],
+  'scanNext': ['Scan the next label', 'पुढचे लेबल स्कॅन करा', 'अगला लेबल स्कैन करें'],
+  'noCamera': ['The camera cannot be used. Allow it in the settings of the phone.', 'कॅमेरा वापरता येत नाही. फोनच्या सेटिंगमध्ये परवानगी द्या.', 'कैमरा इस्तेमाल नहीं हो सकता. फ़ोन की सेटिंग में अनुमति दें.'],
+  'bLid': ['The lid is broken', 'झाकण तुटले आहे', 'ढक्कन टूटा है'],
+  'bCrack': ['The dustbin is cracked', 'कचरापेटीला तडा गेला आहे', 'कूड़ेदान में दरार है'],
+  'bLost': ['The dustbin is missing', 'कचरापेटी नाहीशी झाली आहे', 'कूड़ेदान ग़ायब है'],
+  'lTorn': ['The label is torn', 'लेबल फाटले आहे', 'लेबल फट गया है'],
+  'lLost': ['The label came off', 'लेबल निघाले आहे', 'लेबल निकल गया है'],
+  'lUnread': ['The label cannot be scanned', 'लेबल स्कॅन होत नाही', 'लेबल स्कैन नहीं होता'],
+  'sAlreadyFitted': ['This dustbin is already marked as fitted.', 'ही कचरापेटी आधीच बसवली म्हणून नोंदली आहे.', 'यह कूड़ेदान पहले से लगा हुआ दर्ज है.'],
+  'sReplaceFirst': ['The manager must replace the broken dustbin first.', 'मॅनेजरने आधी तुटलेली कचरापेटी बदलली पाहिजे.', 'मैनेजर को पहले टूटा कूड़ेदान बदलना होगा.'],
+  'sAlreadyBroken': ['This dustbin is already marked as broken.', 'ही कचरापेटी आधीच तुटलेली म्हणून नोंदली आहे.', 'यह कूड़ेदान पहले से टूटा हुआ दर्ज है.'],
+  'sReceivedAlready': ['These pads were already received.', 'हे पॅड आधीच मिळाले म्हणून नोंदले आहेत.', 'ये पैड पहले ही मिल चुके दर्ज हैं.'],
+  'sLoadDay': ['Only a trip of today or yesterday can be loaded.', 'फक्त आजची किंवा कालची फेरी भरता येते.', 'केवल आज या कल की फेरी भरी जा सकती है.'],
+  'sLoadNothing': ['No school on this trip can be given pads now.', 'या फेरीतील कोणत्याही शाळेला आता पॅड देता येत नाहीत.', 'इस फेरी के किसी स्कूल को अभी पैड नहीं दिए जा सकते.'],
+  'sLoadedAlready': ['This trip has already started or ended.', 'ही फेरी आधीच सुरू झाली किंवा संपली आहे.', 'यह फेरी पहले ही शुरू या ख़त्म हो चुकी है.'],
+  'sNoVehicle': ['The hub must choose a vehicle that is fit first.', 'हबने आधी योग्य गाडी निवडली पाहिजे.', 'हब को पहले ठीक गाड़ी चुननी होगी.'],
+  'sAnswerAll': ['Answer every school of this trip first.', 'आधी या फेरीतील प्रत्येक शाळेचे काम नोंदवा.', 'पहले इस फेरी के हर स्कूल का काम दर्ज करें.'],
   'stock': ['Stock', 'साठा', 'भंडार'],
   'noHub': ['You have no hub yet. Ask the administrator.', 'तुम्हाला अजून हब दिलेले नाही. ॲडमिनला सांगा.', 'आपको अभी कोई हब नहीं दिया गया. एडमिन से कहें.'],
   'atHub': ['At the hub now', 'आता हबवर', 'अभी हब पर'],
@@ -553,15 +637,32 @@ const _answers = {
   "This label was cancelled. Use the dustbin's new label.": 'cancelledLabel',
   'This dustbin was removed.': 'removedBin',
   'This dustbin is already entered.': 'binEntered',
+  'Gloves and mask are needed before the first dustbin.': 'safeFirst',
   'This request is finished.': 'jobFinished',
+  'This dustbin is already marked as fitted.': 'sAlreadyFitted',
+  'Replace the broken dustbin first.': 'sReplaceFirst',
+  'This dustbin is already marked as broken.': 'sAlreadyBroken',
+  'This transfer was already confirmed.': 'sReceivedAlready',
+  'Only a trip of today or yesterday can be loaded.': 'sLoadDay',
+  'Nothing to load: no school on this trip can be served.': 'sLoadNothing',
+  'This trip has already started or ended.': 'sLoadedAlready',
+  'Choose a fit vehicle first': 'sNoVehicle',
+  'Answer every school of this trip first.': 'sAnswerAll',
   'Request not found': 'jobNotYours',
 };
 
 /// The reasons that can be chosen. The server gets the English text, for the Manager.
-const reasons = ['rClosed', 'rNobody', 'rRefused', 'rRoad', 'rBreakdown'];
+const reasons = ['rClosed', 'rNobody', 'rRefused', 'rRoad', 'rBreakdown', 'rTime'];
+
+/// Why a whole trip is not done; the last one only while the pads are not loaded.
+const tripReasons = ['rBreakdown', 'rRoad', 'rTime', 'rHub'];
+/// What is broken at a dustbin, and why it needs a new label.
+const brokenReasons = ['bLid', 'bCrack', 'bLost'];
+const labelReasons = ['lTorn', 'lLost', 'lUnread'];
+
 /// What a school can choose to report; `pOther` has only own words.
 const schoolProblems = ['pNoPads', 'pBinBroken', 'pNotTaken'];
-const wasteReasons = ['wClosed', 'wLocked', 'wBroken', 'wGone'];
+const wasteReasons = ['wClosed', 'wLocked', 'wBroken', 'wGone', 'rTime'];
 
 enum Lang {
   mr('मराठी'),
@@ -590,7 +691,12 @@ class Texts extends ChangeNotifier {
   /// A reason of the server, in the person's language when it is a known one.
   String answer(String text) => _answers.containsKey(text)
       ? this(_answers[text]!)
-      : text.endsWith(' is already finished. Reload and choose again.') ? this('jobFinished') : text;
+      : text.endsWith(' is already finished. Reload and choose again.') ? this('jobFinished') : _withNumbers(text);
+
+  String _withNumbers(String text) {
+    final over = RegExp(r"^Over the vehicle's (\S+) cartons by (\S+)$").firstMatch(text), few = RegExp(r'^Not enough stock: (\S+) pads here').firstMatch(text);
+    return over != null ? this('overRoom', over[1], over[2]) : few != null ? this('notEnoughHub', few[1]) : text;
+  }
 
   /// One of a list of words, counted from 0.
   String one(String key, int at) => this(key).split('|')[at];
@@ -612,7 +718,7 @@ class Texts extends ChangeNotifier {
 
   /// A chosen reason comes back from the server in English.
   String reason(String text) {
-    final known = [...reasons, ...wasteReasons].where((k) => texts[k]!.first == text).firstOrNull;
+    final known = [...reasons, ...wasteReasons, ...tripReasons, ...brokenReasons, ...labelReasons].where((k) => texts[k]!.first == text).firstOrNull;
     return known == null ? text : this(known);
   }
 }

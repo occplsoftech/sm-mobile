@@ -110,7 +110,7 @@ class _Paper extends StatelessWidget {
           Fact(t('hub'), r['hub'] as String),
           Fact(t('date'), dayText(r['givenOn'] as String)),
           Fact(t('given'), '${pads(given)}, ${t('packets', num3(r['packets'] as int))}'),
-          Fact(t('leftBefore'), pads(r['leftPads'] as int)),
+          if (r['leftPads'] as int > 0) Fact(t('leftBefore'), pads(r['leftPads'] as int)),
           if (got != null) Fact(t('padsReceived'), pads(got)),
           for (final b in r['batches'] as List) Fact(t('batch'), (b as Map)['batchNo'] as String),
           const SizedBox(height: 14),

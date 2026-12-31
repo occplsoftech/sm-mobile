@@ -11,6 +11,11 @@ class Fix {
 
   /// The location came from another app, not from the phone itself.
   final bool mocked;
+
+  Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng, 'accuracy': accuracy, 'at': at.toUtc().toIso8601String(), 'mocked': mocked};
+  static Fix of(Map<String, dynamic> j) => Fix(
+      lat: (j['lat'] as num).toDouble(), lng: (j['lng'] as num).toDouble(), accuracy: (j['accuracy'] as num).toDouble(),
+      at: DateTime.parse(j['at'] as String), mocked: j['mocked'] == true);
 }
 
 enum PlaceProblem { off, denied, deniedForever, notFound }

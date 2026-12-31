@@ -7,7 +7,8 @@ import '../api/models.dart';
 import '../api/waste.dart';
 
 /// [bin]: what was done at one dustbin. [come], [leave]: the start and the end of the person's own day.
-enum EntryKind { start, deliver, notServed, bin, come, leave }
+/// [notStarted]: the whole trip is not done, before its pads were loaded.
+enum EntryKind { start, deliver, notServed, bin, come, leave, notStarted }
 
 /// [waiting]: to be sent. [refused]: the server said no; the person must look at it.
 enum EntryState { waiting, refused }
@@ -56,13 +57,16 @@ class Entry {
 
 /// A delivery that is being filled in, so that it survives when Android ends the app while the camera is open.
 class Draft {
-  Draft({required this.stopId, this.given = '', this.left = '', this.photos = const {}, this.taking});
+  Draft({required this.stopId, this.given = '', this.photos = const {}, this.taking, this.fix});
   final int stopId;
-  final String given, left;
+  final String given;
   final Map<String, String> photos;
 
   /// The picture the camera was opened for, or null.
   final String? taking;
+
+  /// Where the handover photo was taken.
+  final Map<String, dynamic>? fix;
 }
 
 /// The same for a dustbin.
@@ -84,13 +88,13 @@ class LocalDb {
   final Database _db;
 
   static Future<LocalDb> open(String path, {DatabaseFactory? factory}) async {
-    final db = await (factory ?? databaseFactory).openDatabase(path, options: OpenDatabaseOptions(version: 4, onCreate: (db, _) async {
+    final db = await (factory ?? databaseFactory).openDatabase(path, options: OpenDatabaseOptions(version: 5, onCreate: (db, _) async {
       await db.execute('CREATE TABLE trips (mobile TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at TEXT NOT NULL)');
       await db.execute('CREATE TABLE entry (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_key TEXT NOT NULL UNIQUE, mobile TEXT NOT NULL,'
           ' kind TEXT NOT NULL, trip_id INTEGER NOT NULL, stop_id INTEGER, school TEXT, body TEXT NOT NULL, photos TEXT NOT NULL,'
           ' made_at TEXT NOT NULL, state TEXT NOT NULL, error TEXT)');
       await db.execute('CREATE TABLE draft (mobile TEXT NOT NULL, stop_id INTEGER NOT NULL, given TEXT NOT NULL, pads_left TEXT NOT NULL,'
-          ' photos TEXT NOT NULL, taking TEXT, PRIMARY KEY (mobile, stop_id))');
+          ' photos TEXT NOT NULL, taking TEXT, place TEXT, PRIMARY KEY (mobile, stop_id))');
       await db.execute('CREATE TABLE setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)');
       await _addWaste(db);
       await _addDesk(db);
@@ -99,6 +103,7 @@ class LocalDb {
       if (from < 2) await _addWaste(db);
       if (from < 3) await _addDesk(db);
       if (from < 4) await _addAttend(db);
+      if (from < 5) await db.execute('ALTER TABLE draft ADD COLUMN place TEXT');
     }));
     return LocalDb(db);
   }
@@ -172,13 +177,20 @@ class LocalDb {
       [for (final r in await _db.query('entry', where: 'mobile = ?', whereArgs: [mobile], orderBy: 'id')) Entry.of(r)];
 
   /// Saves the entry and ends the draft it was made from, both or neither. [instead]: a refused one it takes the place of.
-  Future<void> add(Entry e, {int? instead}) => _db.transaction((tx) async {
-        if (instead != null) await tx.delete('entry', where: 'id = ?', whereArgs: [instead]);
-        await tx.insert('entry', e.toRow());
-        if (e.kind == EntryKind.bin) {
-          await tx.delete('bin_draft', where: 'mobile = ? AND request_id = ? AND bin_id = ?', whereArgs: [e.mobile, e.tripId, e.stopId]);
-        } else if (e.stopId != null) {
-          await tx.delete('draft', where: 'mobile = ? AND stop_id = ?', whereArgs: [e.mobile, e.stopId]);
+  Future<void> add(Entry e, {int? instead}) => addAll([e], instead: {?instead});
+
+  /// The same for more than one, all or none.
+  Future<void> addAll(List<Entry> all, {Set<int> instead = const {}}) => _db.transaction((tx) async {
+        for (final id in instead) {
+          await tx.delete('entry', where: 'id = ?', whereArgs: [id]);
+        }
+        for (final e in all) {
+          await tx.insert('entry', e.toRow());
+          if (e.kind == EntryKind.bin) {
+            await tx.delete('bin_draft', where: 'mobile = ? AND request_id = ? AND bin_id = ?', whereArgs: [e.mobile, e.tripId, e.stopId]);
+          } else if (e.stopId != null) {
+            await tx.delete('draft', where: 'mobile = ? AND stop_id = ?', whereArgs: [e.mobile, e.stopId]);
+          }
         }
       });
 
@@ -212,11 +224,13 @@ class LocalDb {
   }
 
   static Draft _draft(Map<String, Object?> r) => Draft(
-      stopId: r['stop_id'] as int, given: r['given'] as String, left: r['pads_left'] as String,
-      photos: (jsonDecode(r['photos'] as String) as Map).cast<String, String>(), taking: r['taking'] as String?);
+      stopId: r['stop_id'] as int, given: r['given'] as String,
+      photos: (jsonDecode(r['photos'] as String) as Map).cast<String, String>(), taking: r['taking'] as String?,
+      fix: r['place'] == null ? null : jsonDecode(r['place'] as String) as Map<String, dynamic>);
 
   Future<void> saveDraft(String mobile, Draft d) => _db.insert('draft', {
-        'mobile': mobile, 'stop_id': d.stopId, 'given': d.given, 'pads_left': d.left, 'photos': jsonEncode(d.photos), 'taking': d.taking,
+        'mobile': mobile, 'stop_id': d.stopId, 'given': d.given, 'pads_left': '', 'photos': jsonEncode(d.photos), 'taking': d.taking,
+        'place': d.fix == null ? null : jsonEncode(d.fix),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<BinDraft?> binDraft(String mobile, int requestId, int binId) =>

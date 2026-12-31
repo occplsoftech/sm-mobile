@@ -6,6 +6,7 @@ import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../device/place.dart';
 import 'attend_page.dart';
+import 'end_page.dart';
 import 'frame.dart';
 import 'look.dart';
 import 'services.dart';
@@ -80,6 +81,7 @@ class _EndButtonState extends State<EndButton> {
 
   Future<void> _end(Services s) async {
     final at = s.now(), t = s.t, start = widget.work.start;
+    if (pendingWork(s, widget.work.day).isNotEmpty) return open<void>(context, EndPage(widget.work.day));
     if (!widget.big || start == null || at.difference(start).inHours < 3) {
       final yes = await showDialog<bool>(
           context: context,

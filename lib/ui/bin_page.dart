@@ -10,6 +10,7 @@ import '../device/place.dart';
 import 'collect_page.dart';
 import 'done_page.dart';
 import 'look.dart';
+import 'safe_page.dart';
 import 'services.dart';
 import 'step_page.dart';
 
@@ -134,7 +135,7 @@ class _BinPageState extends State<BinPage> {
         body: {
           'result': _empty ? 'NO_WASTE' : 'COLLECTED', 'label': widget.label,
           if (!_empty) ...{'bags': _bags, 'grams': gramsOf(_kg.text)},
-          ...spot(s, fix), 'takenAt': at.toUtc().toIso8601String(),
+          ...await worn(s), ...spot(s, fix), 'takenAt': at.toUtc().toIso8601String(),
         });
     await s.sync.add(entry, instead: _refused?.id);
     if (mounted) unawaited(nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => DonePage(entry: entry, line: line))));

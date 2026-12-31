@@ -4,6 +4,7 @@ import '../api/models.dart';
 import '../data/local_db.dart';
 import '../i18n/texts.dart';
 import 'deliver_page.dart';
+import 'frame.dart';
 import 'home_page.dart';
 import 'look.dart';
 import 'reasons.dart';
@@ -20,8 +21,8 @@ class StopPage extends StatelessWidget {
         if (trip == null || stop == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [Note(t('sNotYours'), Tone.watch)]));
         final view = s.sync.view(stop), out = s.sync.departed(trip), phone = stop.contactPhone;
         final mine = view.unsent?.kind == EntryKind.deliver ? view.unsent!.body : null;
-        final given = mine?['givenPads'] ?? stop.givenPads, left = mine?['leftPads'] ?? stop.leftPads;
-        final why = view.unsent?.kind == EntryKind.notServed ? view.unsent!.body['reason'] as String : stop.reason;
+        final given = mine?['givenPads'] ?? stop.givenPads;
+        final why = view.reason;
         return Scaffold(
             appBar: AppBar(title: Text('${stop.seq}. ${stop.name}')),
             body: Sheet(children: [
@@ -41,7 +42,7 @@ class StopPage extends StatelessWidget {
                         ].nonNulls) Text(line, style: const TextStyle(fontSize: 16)),
                       ]))),
               ...contactButtons(c, s, phone, stop.lat, stop.lng),
-              if (view.status == StopStatus.delivered && given != null) Note(t('givenLine', given, left), Tone.good, icon: Icons.check_circle_outline),
+              if (view.status == StopStatus.delivered && given != null) Note(t('givenLine', given), Tone.good, icon: Icons.check_circle_outline),
               if (why != null && view.status != StopStatus.delivered) Note(t.reason(why), Tone.watch),
               if (view.open) ...[
                 Card(
@@ -50,7 +51,7 @@ class StopPage extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(t('toGive'), style: const TextStyle(color: Look.quiet, fontSize: 16)),
                           Text(t('pads', stop.pads), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
-                          Text(t('packets', stop.packets), style: const TextStyle(fontSize: 17)),
+                          Text([t('packets', stop.packets), ?cartonsText(t, stop.cartons)].join(', '), style: const TextStyle(fontSize: 17)),
                         ]))),
                 if (!trip.loaded) Note(t('notLoaded'), Tone.watch)
                 else if (!out) Note(t('startFirst'), Tone.watch)
@@ -71,10 +72,42 @@ class StopPage extends StatelessWidget {
 
 /// Asks why a school got no pads, and saves it.
 Future<Entry?> showNotServed(BuildContext c, Services s, Trip trip, Stop stop, int? instead) => showReasons(c, s.t('whyNot'), reasons, (reason) async {
-      final entry = Entry(
-          key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.notServed, tripId: trip.id, stopId: stop.id, school: stop.name, madeAt: s.now(), body: {
-        'reason': reason, 'tripVersion': trip.version, 'plannedPads': stop.pads, 'takenAt': s.now().toUtc().toIso8601String(),
-      });
+      final entry = notServed(s, trip, stop, reason);
       await s.sync.add(entry, instead: instead);
       return entry;
     });
+
+Entry notServed(Services s, Trip trip, Stop stop, String reason) => Entry(
+        key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.notServed, tripId: trip.id, stopId: stop.id, school: stop.name, madeAt: s.now(), body: {
+      'reason': reason, 'tripVersion': trip.version, 'plannedPads': stop.pads, 'takenAt': s.now().toUtc().toIso8601String(),
+    });
+
+/// The whole trip: each school that waits, or, while the pads are not loaded, the trip itself.
+List<Entry> tripNotDone(Services s, Trip trip, String reason) => trip.loaded
+    ? [for (final x in trip.stops) if (s.sync.view(x).status == StopStatus.waiting) notServed(s, trip, x, reason)]
+    : [
+        Entry(
+            key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.notStarted, tripId: trip.id, school: trip.routeName ?? trip.hubName, madeAt: s.now(),
+            body: {'reason': reason, 'takenAt': s.now().toUtc().toIso8601String()}),
+      ];
+
+/// Beside the start of a trip: it cannot be done.
+class UnableButton extends StatelessWidget {
+  const UnableButton(this.trip, {super.key});
+  final Trip trip;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Services.of(context);
+    return OutlinedButton.icon(
+        key: const Key('unable'), icon: const Icon(Icons.block), label: Text(s.t('unable')),
+        onPressed: () async {
+          final said = ScaffoldMessenger.of(context), text = s.t('saved');
+          final done = await showReasons(context, s.t('whyTrip'), [for (final r in tripReasons) if (r != 'rHub' || !trip.loaded) r], (reason) async {
+            await s.sync.addAll(tripNotDone(s, trip, reason));
+            return true;
+          });
+          if (done == true) said.showSnackBar(SnackBar(duration: const Duration(seconds: 2), content: Text(text, style: const TextStyle(fontSize: 16))));
+        });
+  }
+}

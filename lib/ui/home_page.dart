@@ -11,13 +11,16 @@ import 'bin_page.dart';
 import 'counts.dart';
 import 'deliver_page.dart';
 import 'entries_page.dart';
+import 'field_stock.dart';
 import 'frame.dart';
+import 'history_page.dart';
 import 'lists.dart';
 import 'look.dart';
 import 'map_page.dart';
 import 'me_page.dart';
 import 'scan_page.dart';
 import 'services.dart';
+import 'stop_page.dart';
 import 'tabs.dart';
 import 'trip_page.dart';
 import 'work.dart';
@@ -68,7 +71,7 @@ class _FieldTabsState extends State<FieldTabs> {
     final draft = await s.db.draftTaking(who);
     if (draft == null) return _goOnWithBin(s, who);
     final photo = await s.camera.lost();
-    await s.db.saveDraft(who, Draft(stopId: draft.stopId, given: draft.given, left: draft.left,
+    await s.db.saveDraft(who, Draft(stopId: draft.stopId, given: draft.given, fix: draft.taking == 'photo' ? null : draft.fix,
         photos: {...draft.photos, draft.taking!: ?photo}));
     final trip = s.sync.trips?.all.where((t) => t.stop(draft.stopId) != null).firstOrNull;
     if (trip == null || !mounted || !s.sync.view(trip.stop(draft.stopId)!).open) return;
@@ -128,9 +131,13 @@ class HomePage extends StatelessWidget {
           else if (empty) ...[
             Note(t(sync.hasTrips ? 'noTripsYet' : 'noWasteYet'), Tone.watch, icon: Icons.wifi),
             _update(s),
-          ] else if (any) WideCount(color: Look.green, icon: Icons.check_circle_outline, title: t('dayDone'), line: next == null ? null : t('nextTrip', dayText(next.day)))
+          ] else if (any) WideCount(
+              key: const Key('day-done'), color: Look.green, icon: Icons.check_circle_outline, title: t('dayDone'),
+              line: [t('seeDone'), if (next != null) t('nextTrip', dayText(next.day))].join('\n'),
+              onTap: () => sync.hasTrips ? unawaited(open<void>(c, const HistoryPage())) : s.go('bins', 'done'))
           else NextCard(picture: sync.hasTrips ? 'assets/pack.png' : 'assets/bin_done.png', title: t(sync.hasTrips ? 'noTrips' : 'noWork'), lines: [if (next != null) t('nextTrip', dayText(next.day))]),
           if (sync.forgotten != null) Note(t('aForgot', dayText(sync.forgotten!)), Tone.watch, icon: Icons.history_toggle_off),
+          if (sync.hasTrips) ...hubLinks(c, s).take(s.api.person?.role == 'MAITRIN' ? 2 : 1),
           ...testNote(s),
         ]);
       });
@@ -176,8 +183,8 @@ class HomePage extends StatelessWidget {
     final (over, title, lines) = job != null
         ? (t('nextWork'), job.school, [job.address, binsText(t, bins)])
         : stop != null
-            ? (stop.expectedAt == null ? t('nextSchool') : t('nextBy', stop.expectedAt), stop.name, [stop.address, '${t('pads', num3(stop.pads))}, ${t('packets', num3(stop.packets))}'])
-            : (t('trip'), t('pads', num3(trip!.totalPads)), [schools == 1 ? t('oneSchool') : t('schools', schools), trip.vehicle ?? t('noVehicle'), trip.hubName]);
+            ? (stop.expectedAt == null ? t('nextSchool') : t('nextBy', stop.expectedAt), stop.name, [stop.address, '${t('pads', num3(stop.pads))}, ${t('packets', num3(stop.packets))}', cartonsText(t, stop.cartons)])
+            : (t('trip'), t('pads', num3(trip!.totalPads)), [schools == 1 ? t('oneSchool') : t('schools', schools), cartonsText(t, trip.cartons), trip.vehicle ?? t('noVehicle'), trip.hubName]);
     void go(Widget page) => unawaited(open<void>(c, page));
     final contact = contactButtons(c, s, job?.contactPhone ?? stop?.contactPhone, job?.lat ?? stop?.lat, job?.lng ?? stop?.lng, short: true).reversed.toList();
     return [
@@ -187,10 +194,15 @@ class HomePage extends StatelessWidget {
           children: [
             if (trip != null && stop == null && !trip.loaded) ...[
               Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
+              FilledButton.icon(
+                  key: const Key('to-load'), icon: const Icon(Icons.inventory_2_outlined), label: Text(t('toLoad')),
+                  onPressed: () => unawaited(open<void>(c, const FieldStockPage()))),
               _update(s),
-            ] else if (trip != null && stop == null)
-              FilledButton.icon(key: const Key('start'), onPressed: () => startTrip(s, trip), icon: const Icon(Icons.play_arrow, size: 28), label: Text(t('startTrip')))
-            else if (stop != null)
+              UnableButton(trip),
+            ] else if (trip != null && stop == null) ...[
+              FilledButton.icon(key: const Key('start'), onPressed: () => startTrip(s, trip), icon: const Icon(Icons.play_arrow, size: 28), label: Text(t('startTrip'))),
+              UnableButton(trip),
+            ] else if (stop != null)
               FilledButton.icon(key: const Key('go'), icon: const Icon(Icons.play_arrow, size: 28), label: Text(t('startWork')), onPressed: () => go(DeliverPage(tripId: trip!.id, stopId: stop.id)))
             else
               FilledButton.icon(key: const Key('go'), icon: const Icon(Icons.qr_code_scanner, size: 28), label: Text(t('scanBin')), onPressed: () => go(ScanPage(job!.id))),

@@ -65,7 +65,7 @@ Future<void> main() async {
           tiles: ({required onShown, required onFailed}) => PhoneTiles(version: about.version, onShown: onShown, onFailed: onFailed),
           t: Texts(Lang.values.where((l) => l.name == lang).firstOrNull ?? Lang.mr), appVersion: about.version,
           phoneName: name.length > 100 ? name.substring(0, 100) : name,
-          receiptOut: receiptOut,
+          receiptOut: receiptOut, labelsOut: labelsOut,
           openLink: (u) async {
             try {
               return await launchUrl(u, mode: LaunchMode.externalApplication);

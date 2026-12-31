@@ -32,18 +32,22 @@ class TripPage extends StatelessWidget {
                           padding: const EdgeInsets.all(16),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
                             Text(t('pads', trip.totalPads), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                            if (cartonsText(t, trip.cartons) case final cartons?) Text(cartons, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                            if (trip.routeName != null) _Line(t('routeName'), trip.routeName!),
                             _Line(t('hub'), trip.hubName),
                             _Line(t('vehicle'), trip.vehicle ?? t('noVehicle')),
                             if (trip.driver != null) _Line(t('driver'), trip.driver!),
                             if (trip.staff != null) _Line(t('maitrin'), trip.staff!),
                           ]))),
-                  if (!trip.loaded) Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
-                  if (trip.loaded && !out)
+                  if (s.sync.notDone(trip) case final why?) Note(t('tripNotDone', t.reason(why)), Tone.watch, icon: Icons.block)
+                  else if (!trip.loaded) Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
+                  if (trip.loaded && !out && left > 0)
                     FilledButton.icon(
                         key: const Key('start'), icon: const Icon(Icons.play_arrow), label: Text(t('startTrip')),
                         onPressed: () => startTrip(s, trip)),
+                  if (!out && left > 0 && trip.day.compareTo(isoDay(s.now())) <= 0) UnableButton(trip),
                   if (out && left > 0) Tag(t('started'), Tone.good),
-                  if (out && left == 0) Note(t('allDone'), Tone.good, icon: Icons.check_circle_outline),
+                  if (trip.loaded && left == 0) Note(t('allDone'), Tone.good, icon: Icons.check_circle_outline),
                   mapButton(c, s, trip),
                   if (trip.loaded) ...routeButton(c, s, trip),
                   Lines([for (final stop in trip.stops) StopLine(trip, s.sync.view(stop))]),

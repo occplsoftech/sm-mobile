@@ -33,13 +33,20 @@ class Trip {
   String? get staff => json['staffName'] as String?;
   bool get loaded => json['loaded'] == true;
   bool get departed => json['departedAt'] != null;
+  /// Why its people did not start it, as one of them said; null from an older server.
+  String? get notStarted => json['notStarted'] as String?;
+  DateTime? get departedAt => _at(json['departedAt']);
   int get version => json['tripVersion'] as int;
   int get totalPads => json['totalPads'] as int? ?? 0;
+  /// Null from an older server.
+  int? get cartons => json['totalCartons'] as int?;
   int get perPacket => json['padsPerPacket'] as int? ?? 1;
   late final List<Stop> stops = [for (final s in json['stops'] as List? ?? const []) Stop(s as Map<String, dynamic>)];
 
   Stop? stop(int id) => stops.where((s) => s.id == id).firstOrNull;
 }
+
+DateTime? _at(Object? iso) => iso == null ? null : DateTime.parse(iso as String).toLocal();
 
 enum StopStatus { waiting, delivered, notServed, skipped }
 
@@ -59,6 +66,9 @@ class Stop {
   int get girls => json['girls'] as int? ?? 0;
   int get pads => json['pads'] as int? ?? 0;
   int get packets => json['packets'] as int? ?? 0;
+
+  /// Null from an older server.
+  int? get cartons => json['cartons'] as int?;
   String? get reason => json['reason'] as String?;
   double? get lat => (json['lat'] as num?)?.toDouble();
   double? get lng => (json['lng'] as num?)?.toDouble();
@@ -66,7 +76,7 @@ class Stop {
   String? get contactPhone => json['contactPhone'] as String?;
   String? get deliveryNo => json['deliveryNo'] as String?;
   int? get givenPads => json['givenPads'] as int?;
-  int? get leftPads => json['leftPads'] as int?;
+  DateTime? get deliveredAt => _at(json['deliveredAt']);
   bool? get locationOk => json['locationOk'] as bool?;
 
   StopStatus get status => switch (json['status']) {
@@ -76,6 +86,3 @@ class Stop {
         _ => StopStatus.waiting,
       };
 }
-
-/// Girls get 16 pads a month; a school that still has that many needs none.
-const padsPerGirl = 16;

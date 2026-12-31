@@ -12,16 +12,22 @@ import 'local_db.dart';
 
 /// How a school stands for the person: as the server told, and what they did since that is not sent yet.
 class StopView {
-  StopView(this.stop, List<Entry> ofStop)
+  StopView(this.stop, List<Entry> ofStop, [this._tripWhy])
       : unsent = ofStop.where((e) => e.state == EntryState.waiting).lastOrNull,
         refused = ofStop.where((e) => e.state == EntryState.refused).lastOrNull;
   final Stop stop;
   final Entry? unsent, refused;
 
+  /// Why the whole trip is not done; null while it is to be done.
+  final String? _tripWhy;
+
+  /// Why it got nothing.
+  String? get reason => unsent?.kind == EntryKind.notServed ? unsent!.body['reason'] as String : stop.reason ?? _tripWhy;
+
   StopStatus get status => switch (unsent?.kind) {
         EntryKind.deliver => StopStatus.delivered,
         EntryKind.notServed => StopStatus.notServed,
-        _ => stop.status,
+        _ => stop.status == StopStatus.waiting && _tripWhy != null ? StopStatus.notServed : stop.status,
       };
 
   /// Pads may still be given: also to a school that was marked as not served.
@@ -97,7 +103,12 @@ class Sync extends ChangeNotifier {
 
   bool get hasDesk => deskRoles.contains(api.person?.role);
 
-  StopView view(Stop s) => StopView(s, [for (final e in entries) if (e.stopId == s.id && e.kind != EntryKind.bin) e]);
+  StopView view(Stop s) => StopView(s, [for (final e in entries) if (e.stopId == s.id && e.kind != EntryKind.bin) e],
+      trips?.all.where((t) => !t.loaded && t.stop(s.id) != null).map(notDone).firstOrNull);
+
+  /// Why a trip whose pads are not loaded is not done; null while it is to be done.
+  String? notDone(Trip t) => t.loaded ? null
+      : t.notStarted ?? entries.where((e) => e.kind == EntryKind.notStarted && e.tripId == t.id && e.state == EntryState.waiting).firstOrNull?.body['reason'] as String?;
 
   /// The dustbins of a request by number, also one that only this phone knows to be emptied because it is not marked as fitted.
   List<BinView> bins(WasteJob j) {
@@ -176,6 +187,14 @@ class Sync extends ChangeNotifier {
     unawaited(run());
   }
 
+  /// More than one at once, all or none. Each takes the place of a refused one of the same school or dustbin.
+  Future<void> addAll(List<Entry> all) async {
+    bool same(Entry a, Entry b) => a.tripId == b.tripId && a.stopId == b.stopId && (a.kind == EntryKind.bin) == (b.kind == EntryKind.bin);
+    await db.addAll(all, instead: {for (final e in entries) if (e.state == EntryState.refused && !e.attendance && all.any((x) => !x.attendance && same(e, x))) e.id});
+    await _read();
+    unawaited(run());
+  }
+
   Future<void> remove(Entry e) => _alone(() async {
         await db.remove(e);
         _delete(e);
@@ -205,7 +224,9 @@ class Sync extends ChangeNotifier {
 
   Future<void> _load(String who) async {
     try {
-      if (hasTrips) await db.saveTrips(who, FieldTrips(await api.get('/api/smart/field/trips') as Map<String, dynamic>), _now());
+      if (hasTrips) {
+        await db.saveTrips(who, FieldTrips(await api.get('/api/smart/field/trips') as Map<String, dynamic>), _now());
+      }
       if (hasWaste) await db.saveWaste(who, Waste(await api.get('/api/smart/collect/mine/carry') as Map<String, dynamic>), _now());
       if (hasAttend) await _loadAttend(who);
       if (hasDesk) await db.saveDesk(who, await loadDesk(api, api.person!.role, _now()), _now());
@@ -236,6 +257,7 @@ class Sync extends ChangeNotifier {
       } on Refused catch (r) {
         if (r.status == 429 || r.message == _locked) throw const TryLater();
         if (r.status == 409 && e.stopId != null && e.kind != EntryKind.bin && await _again(who, e)) continue;
+        if (r.status == 409 && e.kind == EntryKind.notStarted && await _eachSchool(who, e)) continue;
         // it may be gone by now: _again finds out when it was saved after all
         if ((await db.entries(who)).any((x) => x.id == e.id)) await db.refuse(e, r.reason);
       } on FileSystemException {
@@ -249,6 +271,7 @@ class Sync extends ChangeNotifier {
     Map<String, String> fields() => {for (final f in e.body.entries) if (f.value != null) f.key: '${f.value}'};
     final Object? answer = switch (e.kind) {
       EntryKind.start => await api.post('/api/smart/field/trips/${e.tripId}/start', e.body),
+      EntryKind.notStarted => await api.post('/api/smart/field/trips/${e.tripId}/not-started', e.body),
       EntryKind.notServed => await api.post('/api/smart/field/stops/${e.stopId}/not-served', e.body),
       EntryKind.deliver => await api.postForm('/api/smart/field/stops/${e.stopId}/deliver',
           fields(), e.photos, key: e.key),
@@ -281,6 +304,22 @@ class Sync extends ChangeNotifier {
     final open = stop.status == StopStatus.waiting || stop.status == StopStatus.notServed;
     if (!open || trip.version == e.body['tripVersion'] || e.body['plannedPads'] != stop.pads) return false;
     await db.setBody(e, {...e.body, 'tripVersion': trip.version});
+    return true;
+  }
+
+  /// The hub loaded the pads before it was told that the trip is not done: then each school that waits is answered with that reason.
+  Future<bool> _eachSchool(String who, Entry e) async {
+    await _load(who);
+    final trip = trips?.trip(e.tripId);
+    if (trip == null || !trip.loaded) return false;
+    await db.addAll([
+      for (final x in trip.stops)
+        if (view(x).status == StopStatus.waiting)
+          Entry(
+              key: '${e.key}-${x.id}', mobile: e.mobile, kind: EntryKind.notServed, tripId: trip.id, stopId: x.id, school: x.name, madeAt: e.madeAt,
+              body: {'reason': e.body['reason'], 'tripVersion': trip.version, 'plannedPads': x.pads, 'takenAt': e.body['takenAt']}),
+    ], instead: {e.id});
+    await _read();
     return true;
   }
 

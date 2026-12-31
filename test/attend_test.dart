@@ -49,7 +49,7 @@ void main() {
       final api = server.api();
       s = Services(
           api: api, db: db, sync: Sync(api: api, db: db, now: () => now), t: Texts(lang), place: place, camera: FakeCamera(dir), scanner: FakeScanner().view, selfie: selfie.view, tiles: FakeTiles().view,
-          phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => now, receiptOut: (_, _, {required print}) async {}, openLink: (_) async => true);
+          phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => now, labelsOut: (_, _, {required print}) async {}, receiptOut: (_, _, {required print}) async {}, openLink: (_) async => true);
       await signIn(api);
       await s.sync.open();
       await s.sync.run();
@@ -193,15 +193,16 @@ void main() {
     expect(server.presses, hasLength(3));
   });
 
-  testWidgets('the end is asked about while schools are left', (w) async {
+  testWidgets('the end wants a reason for the schools that are left', (w) async {
     await begin(w);
     await come(w);
     await tap(w, 'go-on');
     now = DateTime(2026, 12, 30, 17, 2);
     await tap(w, 'nav-attend');
     await tap(w, 'end');
-    expect(find.text('It is 17:02. Have you finished work for today?'), findsOneWidget);
     expect(server.presses, hasLength(1));
+    await tap(w, 'why-all');
+    await tap(w, 'rRoad');
     await tap(w, 'end-yes');
     expect(server.presses, hasLength(2));
   });
@@ -334,6 +335,7 @@ void main() {
     await old.close();
     final raw = await factory.openDatabase(path);
     await raw.execute('DROP TABLE attend');
+    await raw.execute('ALTER TABLE draft DROP COLUMN place');
     await raw.setVersion(3);
     await raw.close();
     final db = await LocalDb.open(path, factory: factory);
