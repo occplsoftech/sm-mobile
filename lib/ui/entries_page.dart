@@ -42,7 +42,7 @@ class EntriesPage extends StatelessWidget {
         child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-              Text(t(switch (e.kind) { EntryKind.start => 'kStart', EntryKind.deliver => 'kDeliver', EntryKind.notServed => 'kNotServed',
+              Text(t(switch (e.kind) { EntryKind.start => 'kStart', EntryKind.notStarted => 'kNotStarted', EntryKind.deliver => 'kDeliver', EntryKind.notServed => 'kNotServed',
                     EntryKind.come => 'aMarked', EntryKind.leave => 'aEnd',
                     EntryKind.bin => switch (e.body['result']) { 'COLLECTED' => 'kBags', 'NO_WASTE' => 'kNoWaste', _ => 'kMissed' } }),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),

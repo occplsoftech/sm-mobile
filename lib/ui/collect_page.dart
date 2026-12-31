@@ -10,6 +10,7 @@ import '../i18n/texts.dart';
 import 'home_page.dart';
 import 'look.dart';
 import 'reasons.dart';
+import 'safe_page.dart';
 import 'scan_page.dart';
 import 'services.dart';
 
@@ -30,14 +31,15 @@ Map<String, dynamic> spot(Services s, Fix? fix) => {
 Future<Entry?> missBin(BuildContext c, Services s, WasteJob job, BinView v) {
   final finding = soon(s.place.find());
   return showReasons(c, s.t('whyMissed'), wasteReasons, (reason) async {
-    final body = {'result': 'NOT_COLLECTED', 'binId': v.bin.id, 'reason': reason, ...spot(s, null)}, fix = await finding;
-    final entry = Entry(
-        key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.bin, tripId: job.id, stopId: v.bin.id,
-        school: '${job.school}, ${s.t('bin', v.bin.no)}', madeAt: s.now(), body: {...spot(s, fix), ...body});
+    final at = s.now(), entry = missedEntry(s, job, v.bin, reason, at, await finding, await worn(s));
     await s.sync.add(entry, instead: v.refused?.id);
     return entry;
   });
 }
+
+Entry missedEntry(Services s, WasteJob job, WasteBin bin, String reason, DateTime at, Fix? fix, Map<String, dynamic> worn) => Entry(
+    key: s.newId(), mobile: s.api.person!.mobile, kind: EntryKind.bin, tripId: job.id, stopId: bin.id, school: '${job.school}, ${s.t('bin', bin.no)}', madeAt: at,
+    body: {...spot(s, fix), 'takenAt': at.toUtc().toIso8601String(), 'result': 'NOT_COLLECTED', 'binId': bin.id, 'reason': reason, ...worn});
 
 /// A dustbin with its number, green when it is done.
 class BinPicture extends StatelessWidget {

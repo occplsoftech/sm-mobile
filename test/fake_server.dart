@@ -25,12 +25,16 @@ class FakeServer {
   /// The dustbins whose labels the phone is told.
   Set<int> told = {21, 22, 23};
   bool wasteGone = false;
+  String due = '2026-12-30';
+
+  /// The reasons with which the hub was told that the trip is not done.
+  final List<String> notStarted = [];
 
   Map<String, dynamic> request() {
     final waiting = bins.entries.any((b) => b.key != 23 && b.value.isEmpty);
     return {
       'id': 7, 'requestNo': 'WR-2026-0007', 'udise': '27960000011', 'schoolName': 'School 11', 'address': 'Kurla, 400070', 'hubName': 'Kurla School',
-      'dueOn': '2026-12-30', 'overdue': false, 'status': waiting ? 'WAITING' : 'COLLECTED', 'opens': '08:00', 'closes': '17:00', 'lat': 19.07, 'lng': 72.88,
+      'dueOn': due, 'overdue': false, 'status': waiting ? 'WAITING' : 'COLLECTED', 'opens': '08:00', 'closes': '17:00', 'lat': 19.07, 'lng': 72.88,
       'contactName': 'Mrs. Naik', 'contactPhone': '9820000001',
       'bins': [
         for (final b in bins.entries)
@@ -115,7 +119,13 @@ class FakeServer {
 
   /// The next change is saved but its answer never arrives.
   bool loseAnswer = false;
-  int version = 3, pads = 80;
+  int version = 3, pads = 80, perCarton = 48;
+
+  /// The trip went to somebody else.
+  bool moved = false;
+
+  /// Trips of other days, newest first; null from a server that has no such list.
+  List<Map<String, dynamic>>? earlier = [];
   String? refuseWith;
 
   /// Null as from a server that does not tell it.
@@ -130,14 +140,14 @@ class FakeServer {
   final List<Map<String, String>> forms = [];
 
   Map<String, dynamic> trip() => {
-        'id': 5, 'day': '2026-12-30', 'status': 'STARTED', 'routeName': null, 'hubName': 'Kurla School', 'hubLat': ?hubLat, 'hubLng': ?hubLng, 'vehicleRegNo': 'MH01AB1234',
+        'id': 5, 'day': '2026-12-30', 'status': 'STARTED', 'routeName': 'North route', 'hubName': 'Kurla School', 'hubLat': ?hubLat, 'hubLng': ?hubLng, 'vehicleRegNo': 'MH01AB1234',
         'driverName': 'Ramesh', 'staffName': 'Asha', 'loaded': loaded, 'departedAt': departed ? '2026-12-30T03:30:00Z' : null,
-        'answered': false, 'tripVersion': version, 'totalPads': pads * 2, 'padsPerPacket': 8,
+        'answered': false, 'tripVersion': version, 'totalPads': pads * 2, 'padsPerPacket': 8, 'padsPerCarton': perCarton, 'totalCartons': (pads * 2 / perCarton).ceil(),
         'stops': [
           for (final s in stops.entries)
             {'stopId': s.key, 'orderNo': 'OR-2026-000${s.key}', 'seq': s.key - 10, 'udise': '279600000${s.key}', 'name': 'School ${s.key}',
               'address': 'Kurla, 400070', 'expectedAt': '09:30', 'opens': '08:00', 'closes': '17:00', 'girls': 5, 'pads': pads,
-              'packets': pads ~/ 8, 'lat': 19.07, 'lng': 72.88, 'contactName': 'Mrs. Naik', 'contactPhone': '9820000001', ...s.value},
+              'packets': pads ~/ 8, 'cartons': (pads / perCarton).ceil(), 'lat': 19.07, 'lng': 72.88, 'contactName': 'Mrs. Naik', 'contactPhone': '9820000001', ...s.value},
         ],
       };
 
@@ -160,9 +170,13 @@ class FakeServer {
       return bin == null ? json({'message': 'Invalid input', 'fieldErrors': {'label': no}}, 400)
           : json({'binId': bin, 'binNo': bin - 20, 'washroom': 'Washroom ${bin - 20}'});
     }
+    if (path.endsWith('/field/history')) {
+      final page = int.parse(r.url.queryParameters['page'] ?? '0'), all = earlier;
+      return all == null ? json({'message': 'Not found'}, 404) : json({'items': all.skip(page * 20).take(20).toList(), 'total': all.length, 'page': page, 'size': 20});
+    }
     if (path.endsWith('/trips')) {
       if (role == 'CLEANER') return json({'message': 'Not allowed'}, 403);
-      final now = json({'day': '2026-12-30', 'trips': [if (!tomorrow) trip()], 'next': tomorrow ? {...trip(), 'day': '2026-12-31'} : null});
+      final now = json({'day': '2026-12-30', 'trips': [if (!tomorrow && !moved) trip()], 'next': tomorrow ? {...trip(), 'day': '2026-12-31'} : null});
       await onTrips?.call();
       return now;
     }
@@ -186,6 +200,11 @@ class FakeServer {
       return json(trip());
     }
     http.Response no(String m) => json({'message': m}, 409);
+    if (what == 'not-started') {
+      if (loaded) return no('This trip is loaded. Answer each school of it.');
+      if (notStarted.isEmpty) notStarted.add((jsonDecode(r.body) as Map)['reason'] as String);
+      return json(trip());
+    }
     if (what == 'not-served') {
       final b = jsonDecode(r.body) as Map;
       if (b['tripVersion'] != version) return no('Someone else changed this. Reload and try again.');

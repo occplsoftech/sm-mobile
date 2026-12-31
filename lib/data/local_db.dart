@@ -7,7 +7,8 @@ import '../api/models.dart';
 import '../api/waste.dart';
 
 /// [bin]: what was done at one dustbin. [come], [leave]: the start and the end of the person's own day.
-enum EntryKind { start, deliver, notServed, bin, come, leave }
+/// [notStarted]: the whole trip is not done, before its pads were loaded.
+enum EntryKind { start, deliver, notServed, bin, come, leave, notStarted }
 
 /// [waiting]: to be sent. [refused]: the server said no; the person must look at it.
 enum EntryState { waiting, refused }
@@ -176,13 +177,20 @@ class LocalDb {
       [for (final r in await _db.query('entry', where: 'mobile = ?', whereArgs: [mobile], orderBy: 'id')) Entry.of(r)];
 
   /// Saves the entry and ends the draft it was made from, both or neither. [instead]: a refused one it takes the place of.
-  Future<void> add(Entry e, {int? instead}) => _db.transaction((tx) async {
-        if (instead != null) await tx.delete('entry', where: 'id = ?', whereArgs: [instead]);
-        await tx.insert('entry', e.toRow());
-        if (e.kind == EntryKind.bin) {
-          await tx.delete('bin_draft', where: 'mobile = ? AND request_id = ? AND bin_id = ?', whereArgs: [e.mobile, e.tripId, e.stopId]);
-        } else if (e.stopId != null) {
-          await tx.delete('draft', where: 'mobile = ? AND stop_id = ?', whereArgs: [e.mobile, e.stopId]);
+  Future<void> add(Entry e, {int? instead}) => addAll([e], instead: {?instead});
+
+  /// The same for more than one, all or none.
+  Future<void> addAll(List<Entry> all, {Set<int> instead = const {}}) => _db.transaction((tx) async {
+        for (final id in instead) {
+          await tx.delete('entry', where: 'id = ?', whereArgs: [id]);
+        }
+        for (final e in all) {
+          await tx.insert('entry', e.toRow());
+          if (e.kind == EntryKind.bin) {
+            await tx.delete('bin_draft', where: 'mobile = ? AND request_id = ? AND bin_id = ?', whereArgs: [e.mobile, e.tripId, e.stopId]);
+          } else if (e.stopId != null) {
+            await tx.delete('draft', where: 'mobile = ? AND stop_id = ?', whereArgs: [e.mobile, e.stopId]);
+          }
         }
       });
 

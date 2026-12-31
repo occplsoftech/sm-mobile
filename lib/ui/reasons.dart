@@ -1,26 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../data/local_db.dart';
 import '../i18n/texts.dart';
 import 'look.dart';
 import 'services.dart';
 
 /// Asks why something could not be done: one of the known [reasons], or in the person's own words. [save] gets it in English
-/// and makes the entry; null when the person did not answer.
-Future<Entry?> showReasons(BuildContext c, String title, List<String> reasons, Future<Entry> Function(String) save) => showModalBottomSheet<Entry>(
-    context: c, isScrollControlled: true, useSafeArea: true, showDragHandle: true, builder: (_) => _Reasons(title, reasons, save));
+/// and gives what comes of it; null when the person did not answer.
+Future<T?> showReasons<T>(BuildContext c, String title, List<String> reasons, Future<T> Function(String) save) => showModalBottomSheet<T>(
+    context: c, isScrollControlled: true, useSafeArea: true, showDragHandle: true, builder: (_) => _Reasons<T>(title, reasons, save));
 
-class _Reasons extends StatefulWidget {
+class _Reasons<T> extends StatefulWidget {
   const _Reasons(this.title, this.reasons, this.save);
   final String title;
   final List<String> reasons;
-  final Future<Entry> Function(String) save;
+  final Future<T> Function(String) save;
 
   @override
-  State<_Reasons> createState() => _ReasonsState();
+  State<_Reasons<T>> createState() => _ReasonsState<T>();
 }
 
-class _ReasonsState extends State<_Reasons> {
+class _ReasonsState<T> extends State<_Reasons<T>> {
   final _other = TextEditingController();
   bool _writes = false, _short = false, _saving = false;
 

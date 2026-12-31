@@ -5,6 +5,7 @@ import '../api/waste.dart';
 import 'collect_page.dart';
 import 'counts.dart';
 import 'frame.dart';
+import 'history_page.dart';
 import 'home_page.dart';
 import 'look.dart';
 import 'services.dart';
@@ -46,6 +47,9 @@ class _SchoolsPageState extends State<SchoolsPage> {
           ],
           if (_shown != _done && n.left > 0) Total(t('totalLeft'), t('pads', num3(n.pads))),
           for (final trip in trips) _TripTile(trip),
+          PickTile(
+              key: const Key('history'), lead: const Dot(icon: Icons.history, back: Look.soft, ink: Look.main), title: t('workHistory'), sub: t('earlierTrips'),
+              onTap: () => open<void>(c, const HistoryPage())),
           UpdateRow(s),
         ]);
       });

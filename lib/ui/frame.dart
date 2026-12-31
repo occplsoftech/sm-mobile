@@ -17,6 +17,9 @@ String num3(int n) => n < 1000 ? '$n' : '${'${n ~/ 1000}'.replaceAllMapped(RegEx
 String bagsText(Texts t, int bags, int grams) => [bags == 1 ? t('bagLine') : t('bagsLine', bags), if (grams > 0) t('kgLine', kgText(grams))].join(', ');
 String binsText(Texts t, int n) => n == 1 ? t('binLine') : t('binsLine', n);
 
+/// 2 cartons; nothing from a server that does not tell it, and for a school that gets nothing.
+String? cartonsText(Texts t, int? n) => n == null || n == 0 ? null : n == 1 ? t('carton1') : t('cartons', num3(n));
+
 const roleTexts = {'DRIVER': 'driver', 'CLEANER': 'cleaner', 'MAITRIN': 'maitrin', 'PRINCIPAL': 'principal', 'SCHOOL_STAFF': 'schoolStaff', 'MANAGER': 'manager'};
 
 /// The head of a page in a tab: a few quiet words, and what it is about.

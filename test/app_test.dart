@@ -125,6 +125,7 @@ void main() {
         await sync.open();
         await sync.run();
       }
+      await db.setSetting('safe:9833300001', '2026-12-30'); // gloves and mask are confirmed
     });
     addTearDown(() async {
       s.sync.dispose();

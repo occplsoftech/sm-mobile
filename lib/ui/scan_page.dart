@@ -10,6 +10,7 @@ import 'bin_page.dart';
 import 'collect_page.dart';
 import 'done_page.dart';
 import 'look.dart';
+import 'safe_page.dart';
 import 'services.dart';
 import 'step_page.dart';
 
@@ -30,8 +31,17 @@ class _ScanPageState extends State<ScanPage> {
   final _code = TextEditingController();
   late bool _typed = widget.typed;
   bool _busy = false;
+
+  /// Gloves and mask were confirmed today; null while that is looked up.
+  bool? _safe;
   String? _error, _last;
   DateTime _lastAt = DateTime(2000);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_safe == null) unawaited(isSafe(Services.of(context)).then((x) => mounted ? setState(() => _safe ??= x) : null));
+  }
 
   @override
   void dispose() {
@@ -120,6 +130,8 @@ class _ScanPageState extends State<ScanPage> {
         final t = s.t, job = s.sync.waste?.job(widget.jobId);
         final notes = [if (_error != null) Note(_error!, Tone.bad, icon: Icons.error_outline), if (_busy) Note(t('checking'), Tone.plain)];
         if (job == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [Note(t('jobNotYours'), Tone.watch)]));
+        if (_safe == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+        if (_safe == false) return SafePage(() => setState(() => _safe = true));
         if (_typed) {
           return Scaffold(
               appBar: AppBar(title: Text(job.school)),

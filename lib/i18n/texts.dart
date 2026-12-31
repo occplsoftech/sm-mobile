@@ -37,6 +37,15 @@ const Map<String, List<String>> texts = {
   'maitrin': ['Maitrin', 'मैत्रीण', 'मैत्रिन'],
   'hub': ['Hub', 'हब', 'हब'],
   'pads': ['{x} pads', '{x} पॅड', '{x} पैड'],
+  'cartons': ['{x} cartons', '{x} कार्टन', '{x} कार्टन'],
+  'carton1': ['1 carton', '1 कार्टन', '1 कार्टन'],
+  'routeName': ['Route', 'मार्ग', 'रूट'],
+  'startedAt': ['Started', 'निघाली', 'निकली'],
+  'workHistory': ['Finished work', 'झालेले काम', 'पूरा हुआ काम'],
+  'seeDone': ['See what was done', 'काय काम झाले ते पाहा', 'क्या काम हुआ देखें'],
+  'earlierTrips': ['Earlier trips', 'आधीच्या फेऱ्या', 'पहले की फेरियाँ'],
+  'noEarlier': ['There are no earlier trips.', 'आधीची फेरी नाही.', 'पहले की कोई फेरी नहीं है.'],
+  'showMore': ['Show more', 'आणखी दाखवा', 'और दिखाएँ'],
   'packets': ['{x} packets', '{x} पाकिटे', '{x} पैकेट'],
   'notLoaded': ['The hub has not loaded the pads yet. Update when the vehicle is loaded, before you leave.', 'हबने अजून गाडीत पॅड भरलेले नाहीत. गाडी भरल्यावर, निघण्यापूर्वी अद्ययावत करा.', 'हब ने अभी गाड़ी में पैड नहीं भरे हैं. गाड़ी भरने के बाद, निकलने से पहले अपडेट करें.'],
   'startTrip': ['Start trip', 'फेरी सुरू करा', 'फेरी शुरू करें'],
@@ -109,6 +118,16 @@ const Map<String, List<String>> texts = {
   'rRefused': ['School refused the pads', 'शाळेने पॅड घेतले नाहीत', 'स्कूल ने पैड नहीं लिए'],
   'rRoad': ['Road is blocked', 'रस्ता बंद आहे', 'रास्ता बंद है'],
   'rBreakdown': ['Vehicle broke down', 'गाडी बिघडली', 'गाड़ी ख़राब हो गई'],
+  'rTime': ['No time left today', 'आज वेळ उरला नाही', 'आज समय नहीं बचा'],
+  'rHub': ['The hub did not load the pads', 'हबने गाडीत पॅड भरले नाहीत', 'हब ने गाड़ी में पैड नहीं भरे'],
+  'unable': ['Unable to deliver', 'वितरण करता येणार नाही', 'वितरण नहीं हो सकेगा'],
+  'whyTrip': ['Why can this trip not be done? The reason is saved for every school that is left.', 'ही फेरी का करता येणार नाही? हे कारण बाकी असलेल्या प्रत्येक शाळेसाठी जतन होईल.', 'यह फेरी क्यों नहीं हो सकेगी? यह कारण हर बाक़ी स्कूल के लिए सहेजा जाएगा.'],
+  'tripNotDone': ['This trip is not done: {x}', 'ही फेरी होणार नाही: {x}', 'यह फेरी नहीं होगी: {x}'],
+  'kNotStarted': ['Trip not done', 'फेरी झाली नाही', 'फेरी नहीं हुई'],
+  'endLeft': ['This work is left. Give the reason for each one.', 'हे काम बाकी आहे. प्रत्येकाचे कारण द्या.', 'यह काम बाक़ी है. हर एक का कारण दें.'],
+  'giveReason': ['Choose the reason', 'कारण निवडा', 'कारण चुनें'],
+  'reasonAll': ['One reason for all', 'सर्वांसाठी एकच कारण', 'सबके लिए एक ही कारण'],
+  'notLoadedTrip': ['The pads are not loaded', 'पॅड भरलेले नाहीत', 'पैड नहीं भरे हैं'],
   'rOther': ['Other reason', 'इतर कारण', 'दूसरा कारण'],
   'reasonShort': ['Write the reason in at least 3 letters', 'कारण किमान ३ अक्षरांत लिहा', 'कारण कम से कम 3 अक्षरों में लिखें'],
   'save': ['Save', 'जतन करा', 'सहेजें'],
@@ -139,6 +158,10 @@ const Map<String, List<String>> texts = {
   'bin': ['Dustbin {x}', 'कचरापेटी {x}', 'कूड़ादान {x}'],
   'scan': ['Scan QR code', 'QR कोड स्कॅन करा', 'QR कोड स्कैन करें'],
   'aim': ['Hold the QR code of the dustbin inside the yellow frame', 'कचरापेटीवरील QR कोड पिवळ्या चौकटीत धरा', 'कूड़ेदान का QR कोड पीले चौकोर में रखें'],
+  'safeFirst': ['Before the first dustbin', 'पहिल्या कचरापेटीआधी', 'पहले कूड़ेदान से पहले'],
+  'safeHelp': ['Put on both, then touch each one.', 'दोन्ही घाला, मग प्रत्येकावर टॅप करा.', 'दोनों पहनें, फिर हर एक पर टैप करें.'],
+  'gloves': ['I am wearing gloves', 'मी हातमोजे घातले आहेत', 'मैंने दस्ताने पहने हैं'],
+  'mask': ['I am wearing a mask', 'मी मास्क लावला आहे', 'मैंने मास्क पहना है'],
   'typeCode': ['Type the code', 'कोड टाइप करा', 'कोड टाइप करें'],
   'codeLabel': ['The 12 letters below the QR code', 'QR कोडखालील १२ अक्षरे', 'QR कोड के नीचे के 12 अक्षर'],
   'nextStep': ['Next', 'पुढे', 'आगे'],
@@ -550,15 +573,19 @@ const _answers = {
   "This label was cancelled. Use the dustbin's new label.": 'cancelledLabel',
   'This dustbin was removed.': 'removedBin',
   'This dustbin is already entered.': 'binEntered',
+  'Gloves and mask are needed before the first dustbin.': 'safeFirst',
   'This request is finished.': 'jobFinished',
   'Request not found': 'jobNotYours',
 };
 
 /// The reasons that can be chosen. The server gets the English text, for the Manager.
-const reasons = ['rClosed', 'rNobody', 'rRefused', 'rRoad', 'rBreakdown'];
+const reasons = ['rClosed', 'rNobody', 'rRefused', 'rRoad', 'rBreakdown', 'rTime'];
+
+/// Why a whole trip is not done; the last one only while the pads are not loaded.
+const tripReasons = ['rBreakdown', 'rRoad', 'rTime', 'rHub'];
 /// What a school can choose to report; `pOther` has only own words.
 const schoolProblems = ['pNoPads', 'pBinBroken', 'pNotTaken'];
-const wasteReasons = ['wClosed', 'wLocked', 'wBroken', 'wGone'];
+const wasteReasons = ['wClosed', 'wLocked', 'wBroken', 'wGone', 'rTime'];
 
 enum Lang {
   mr('मराठी'),
@@ -609,7 +636,7 @@ class Texts extends ChangeNotifier {
 
   /// A chosen reason comes back from the server in English.
   String reason(String text) {
-    final known = [...reasons, ...wasteReasons].where((k) => texts[k]!.first == text).firstOrNull;
+    final known = [...reasons, ...wasteReasons, ...tripReasons].where((k) => texts[k]!.first == text).firstOrNull;
     return known == null ? text : this(known);
   }
 }

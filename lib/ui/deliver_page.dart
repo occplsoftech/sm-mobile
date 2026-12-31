@@ -8,6 +8,7 @@ import '../api/models.dart';
 import '../data/local_db.dart';
 import '../device/place.dart';
 import 'done_page.dart';
+import 'frame.dart';
 import 'look.dart';
 import 'services.dart';
 import 'step_page.dart';
@@ -234,7 +235,7 @@ class _DeliverPageState extends State<DeliverPage> {
               ]),
               if (given % per == 0) Text(t('packets', given ~/ per), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               if (_checked && _givenError(trip, stop) != null) Note(_givenError(trip, stop)!, Tone.bad, icon: Icons.error_outline),
-              Text(t('padsGivenHelp', stop.pads, per), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Look.quiet)),
+              Text([t('padsGivenHelp', stop.pads, per), ?cartonsText(t, stop.cartons)].join('\n'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Look.quiet)),
               ?notGiven,
             ], <Widget>[NextButton(_next)]),
           'photo' => (t('photoHandover'), <Widget>[photo('photo', t('photoHandover')), if (_photos.containsKey('photo')) _placeNote(t.call, stop)], photoButtons(c, 'photo', _photos['photo'], () => _take('photo'), _next)),
