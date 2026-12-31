@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -79,9 +78,6 @@ class Sync extends ChangeNotifier {
   DateTime? fetchedAt;
   List<Entry> entries = const [];
 
-  /// The trips of which the hub was told that they are not done, and why. The server does not tell it back.
-  Map<int, String> _told = const {};
-
   /// The last try did not reach the server.
   bool offline = false;
 
@@ -112,7 +108,7 @@ class Sync extends ChangeNotifier {
 
   /// Why a trip whose pads are not loaded is not done; null while it is to be done.
   String? notDone(Trip t) => t.loaded ? null
-      : _told[t.id] ?? entries.where((e) => e.kind == EntryKind.notStarted && e.tripId == t.id && e.state == EntryState.waiting).firstOrNull?.body['reason'] as String?;
+      : t.notStarted ?? entries.where((e) => e.kind == EntryKind.notStarted && e.tripId == t.id && e.state == EntryState.waiting).firstOrNull?.body['reason'] as String?;
 
   /// The dustbins of a request by number, also one that only this phone knows to be emptied because it is not marked as fitted.
   List<BinView> bins(WasteJob j) {
@@ -174,7 +170,6 @@ class Sync extends ChangeNotifier {
     desk = null;
     fetchedAt = null;
     entries = const [];
-    _told = const {};
     signInNeeded = false;
     _tell();
   }
@@ -230,10 +225,7 @@ class Sync extends ChangeNotifier {
   Future<void> _load(String who) async {
     try {
       if (hasTrips) {
-        final now = FieldTrips(await api.get('/api/smart/field/trips') as Map<String, dynamic>);
-        await db.saveTrips(who, now, _now());
-        final told = await _toldOf(who), open = {for (final t in now.all) if (!t.loaded && told[t.id] != null) t.id: told[t.id]!};
-        if (open.length != told.length) await _keepTold(who, open);
+        await db.saveTrips(who, FieldTrips(await api.get('/api/smart/field/trips') as Map<String, dynamic>), _now());
       }
       if (hasWaste) await db.saveWaste(who, Waste(await api.get('/api/smart/collect/mine/carry') as Map<String, dynamic>), _now());
       if (hasAttend) await _loadAttend(who);
@@ -293,7 +285,6 @@ class Sync extends ChangeNotifier {
     } else if (e.kind == EntryKind.bin) {
       await db.sent(e, _now(), waste: (await db.waste(who))?.$1.withRequest(newer));
     } else {
-      if (e.kind == EntryKind.notStarted) await _keepTold(who, {...await _toldOf(who), e.tripId: e.body['reason'] as String});
       await db.sent(e, _now(), trips: (await db.trips(who))?.$1.withTrip(newer));
     }
     _delete(e);
@@ -332,18 +323,10 @@ class Sync extends ChangeNotifier {
     return true;
   }
 
-  static String _toldName(String who) => 'not-done:$who';
-
-  Future<Map<int, String>> _toldOf(String who) async => {
-        for (final t in (jsonDecode(await db.setting(_toldName(who)) ?? '{}') as Map<String, dynamic>).entries) int.parse(t.key): t.value as String,
-      };
-
-  Future<void> _keepTold(String who, Map<int, String> told) => db.setSetting(_toldName(who), jsonEncode({for (final t in told.entries) '${t.key}': t.value}));
-
   Future<void> _read() async {
     final who = _mobile;
     if (who == null) return;
-    final t = await db.trips(who), w = await db.waste(who), a = await db.attend(who), d = await db.desk(who), es = await db.entries(who), told = await _toldOf(who);
+    final t = await db.trips(who), w = await db.waste(who), a = await db.attend(who), d = await db.desk(who), es = await db.entries(who);
     if (_mobile != who) return;
     trips = t?.$1;
     waste = w?.$1;
@@ -351,7 +334,6 @@ class Sync extends ChangeNotifier {
     desk = d?.$1;
     fetchedAt = t?.$2 ?? w?.$2 ?? d?.$2;
     entries = es;
-    _told = told;
     _tell();
   }
 

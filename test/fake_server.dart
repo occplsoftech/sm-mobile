@@ -142,7 +142,7 @@ class FakeServer {
   Map<String, dynamic> trip() => {
         'id': 5, 'day': '2026-12-30', 'status': 'STARTED', 'routeName': 'North route', 'hubName': 'Kurla School', 'hubLat': ?hubLat, 'hubLng': ?hubLng, 'vehicleRegNo': 'MH01AB1234',
         'driverName': 'Ramesh', 'staffName': 'Asha', 'loaded': loaded, 'departedAt': departed ? '2026-12-30T03:30:00Z' : null,
-        'answered': false, 'tripVersion': version, 'totalPads': pads * 2, 'padsPerPacket': 8, 'padsPerCarton': perCarton, 'totalCartons': (pads * 2 / perCarton).ceil(),
+        'answered': false, 'notStarted': loaded ? null : notStarted.firstOrNull, 'tripVersion': version, 'totalPads': pads * 2, 'padsPerPacket': 8, 'padsPerCarton': perCarton, 'totalCartons': (pads * 2 / perCarton).ceil(),
         'stops': [
           for (final s in stops.entries)
             {'stopId': s.key, 'orderNo': 'OR-2026-000${s.key}', 'seq': s.key - 10, 'udise': '279600000${s.key}', 'name': 'School ${s.key}',

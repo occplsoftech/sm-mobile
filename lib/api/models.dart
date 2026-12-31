@@ -33,6 +33,8 @@ class Trip {
   String? get staff => json['staffName'] as String?;
   bool get loaded => json['loaded'] == true;
   bool get departed => json['departedAt'] != null;
+  /// Why its people did not start it, as one of them said; null from an older server.
+  String? get notStarted => json['notStarted'] as String?;
   DateTime? get departedAt => _at(json['departedAt']);
   int get version => json['tripVersion'] as int;
   int get totalPads => json['totalPads'] as int? ?? 0;
