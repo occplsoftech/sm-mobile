@@ -14,6 +14,8 @@ import '../device/tiles.dart';
 import '../i18n/texts.dart';
 import 'look.dart';
 
+const firstTab = 'today';
+
 /// What the screens work with; tests give their own.
 class Services {
   Services(
@@ -48,6 +50,10 @@ class Services {
   final String phoneName, appVersion;
   final DateTime Function() now;
 
+  /// The tab at the bottom that is open, and the part of its list that was asked for.
+  final tab = ValueNotifier<(String, String?)>((firstTab, null));
+  void go(String name, [String? show]) => tab.value = (name, show);
+
   static Services of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<ServicesScope>()!.services;
 }
 
@@ -69,6 +75,12 @@ class Live extends StatelessWidget {
     final s = Services.of(context);
     return ListenableBuilder(listenable: Listenable.merge([s.sync, s.t]), builder: (c, _) => builder(c, s));
   }
+}
+
+/// Back to the first page, and to the work of today on it.
+void goHome(BuildContext c) {
+  Navigator.of(c).popUntil((r) => r.isFirst);
+  Services.of(c).go(firstTab);
 }
 
 void say(BuildContext c, String text) => ScaffoldMessenger.of(c)

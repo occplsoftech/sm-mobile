@@ -9,10 +9,12 @@ import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../device/place.dart';
 import '../device/selfie.dart';
+import 'attend_home.dart';
 import 'frame.dart';
 import 'leave_page.dart';
 import 'look.dart';
 import 'services.dart';
+import 'work.dart';
 
 /// How long the person waits for the location after the press. Without one the day counts too.
 const placeWait = Duration(seconds: 15);
@@ -115,7 +117,7 @@ class _ComePageState extends State<ComePage> {
             AspectRatio(
                 aspectRatio: 3 / 4,
                 child: ClipRRect(
-                    borderRadius: BorderRadius.circular(32),
+                    borderRadius: BorderRadius.circular(20),
                     child: ColoredBox(
                         color: Look.tile,
                         child: Stack(fit: StackFit.expand, children: [
@@ -178,9 +180,9 @@ class AttendDonePage extends StatelessWidget {
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
                             Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
-                                decoration: BoxDecoration(color: refused ? Look.pinkDark : Look.green, borderRadius: BorderRadius.circular(36)),
+                                decoration: BoxDecoration(color: refused ? Look.red : Look.green, borderRadius: BorderRadius.circular(20)),
                                 child: Column(spacing: 10, children: [
-                                  CircleAvatar(radius: 58, backgroundColor: Colors.white, child: Icon(refused ? Icons.priority_high : Icons.check, size: 80, color: refused ? Look.pinkDark : Look.green)),
+                                  CircleAvatar(radius: 58, backgroundColor: Colors.white, child: Icon(refused ? Icons.priority_high : Icons.check, size: 80, color: refused ? Look.red : Look.green)),
                                   Semantics(liveRegion: true, child: Text(t(refused ? 'refusedTag' : came ? 'aMarked' : 'aEnded'), textAlign: TextAlign.center, style: white.copyWith(fontSize: 30, fontWeight: FontWeight.w700))),
                                   if (refused)
                                     Text('${t('whyRefused')}\n${t.answer(now!.error ?? '')}', textAlign: TextAlign.center, style: white)
@@ -193,27 +195,27 @@ class AttendDonePage extends StatelessWidget {
                             if (!refused && now != null) s.sync.busy ? Note(t('sending'), Tone.plain, icon: Icons.cloud_upload_outlined) : Note(t('aSaved'), Tone.watch, icon: Icons.schedule),
                           ]))),
                           FilledButton.icon(
-                              key: const Key('go-on'), style: Look.green52, icon: const Icon(Icons.chevron_right, size: 28),
-                              onPressed: () => Navigator.of(c).popUntil((r) => r.isFirst), label: Text(t(came && !refused ? 'aBegin' : 'ok'))),
+                              key: const Key('go-on'), icon: const Icon(Icons.chevron_right, size: 28),
+                              onPressed: () => goHome(c), label: Text(t(came && !refused ? 'aBegin' : 'ok'))),
                         ])))));
       });
 }
 
 /// What a day counts as: its name and its colours.
 (String, Color, Color) stateLook(String state) => switch (state) {
-      'PRESENT' => ('aPresent', const Color(0xffc9ecd4), Look.greenInk),
-      'EXTRA' => ('aExtra', const Color(0xffc9ecd4), Look.greenInk),
+      'PRESENT' => ('aPresent', const Color(0xffc6e6cc), Look.greenInk),
+      'EXTRA' => ('aExtra', const Color(0xffc6e6cc), Look.greenInk),
       'WORKING' => ('aWorking', Colors.white, Look.greenInk),
-      'HALF' => ('aHalf', const Color(0xffffe477), Look.yellowInk),
+      'HALF' => ('aHalf', const Color(0xffffdf8a), Look.yellowInk),
       'SHORT' || 'NO_START' || 'NO_END' => ('aUnclear', Look.yellowSoft, Look.yellowInk),
-      'ABSENT' => ('aAbsentTag', Look.pink, Colors.white),
-      'LEAVE' => ('aLeave', const Color(0xffdccbd4), Look.ink),
-      'OFF' => ('aOff', const Color(0xfff4f1f2), Look.quiet),
+      'ABSENT' => ('aAbsentTag', Look.red, Colors.white),
+      'LEAVE' => ('aLeave', const Color(0xffd3d9e6), Look.ink),
+      'OFF' => ('aOff', const Color(0xffeceef3), Look.quiet),
       'WAITING' => ('aWaiting', Colors.white, Look.ink),
       _ => ('aNothing', Colors.white, Look.quiet),
     };
 
-/// The own month: every day by its colour, and the sums.
+/// The own attendance: today, then the month, every day by its colour, and the sums.
 class MyMonthPage extends StatefulWidget {
   const MyMonthPage({super.key});
 
@@ -263,6 +265,12 @@ class _MyMonthPageState extends State<MyMonthPage> {
         return WorkPage(title: t('aMine'), bottom: [
           OutlinedButton.icon(key: const Key('ask-leave'), onPressed: () => unawaited(open<void>(c, const LeavePage())), icon: const Icon(Icons.event_outlined), label: Text(t('lAsk'))),
         ], children: [
+          if (work != null) ...[
+            if (work.absent) Note(t('aAbsent'), Tone.bad, icon: Icons.event_busy_outlined)
+            else if (work.start == null && work.end == null) AttendAsk(work)
+            else ...[AttendStrip(work), EndButton(work, big: todo(s.sync, isoDay(s.now())).isEmpty)],
+          ],
+          if (s.sync.forgotten != null) Note(t('aForgot', dayText(s.sync.forgotten!)), Tone.watch, icon: Icons.history_toggle_off),
           Row(children: [
             turn('month-back', Icons.chevron_left, true, -1),
             Expanded(child: Text(t.month(month), textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700))),
@@ -293,7 +301,7 @@ class _MyMonthPageState extends State<MyMonthPage> {
     return Container(
         key: const Key('day-facts'),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Look.tile, borderRadius: BorderRadius.circular(22)),
+        decoration: Look.box(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
           Text(t.longDay(d.day), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           Text([d.holiday ?? t(stateLook(state).$1), if (d.late) t('tLate')].join(', '), style: const TextStyle(fontSize: 16)),
@@ -328,7 +336,7 @@ class _Calendar extends StatelessWidget {
     final own = work?.day == told.day, d = mine.day(told.day)!;
     final state = own && work!.start != null && d.start == null ? 'WORKING' : d.state;
     final (name, back, ink) = stateLook(state);
-    final edge = chosen == d.day ? Look.ink : own ? Look.green : state == 'SHORT' || state.startsWith('NO_') ? const Color(0xffd9a400) : back;
+    final edge = chosen == d.day ? Look.ink : own ? Look.green : state == 'SHORT' || state.startsWith('NO_') ? Look.orange : back;
     return Semantics(
         button: true, label: '${dayText(d.day)}, ${t(name)}', excludeSemantics: true,
         child: InkWell(

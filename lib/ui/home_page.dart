@@ -3,18 +3,22 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/models.dart';
-import '../config.dart';
+import '../api/waste.dart' show kgText;
 import '../data/local_db.dart';
-import 'all_page.dart';
 import 'attend_home.dart';
+import 'attend_page.dart';
 import 'bin_page.dart';
+import 'counts.dart';
 import 'deliver_page.dart';
 import 'entries_page.dart';
 import 'frame.dart';
+import 'lists.dart';
 import 'look.dart';
 import 'map_page.dart';
+import 'me_page.dart';
 import 'scan_page.dart';
 import 'services.dart';
+import 'tabs.dart';
 import 'trip_page.dart';
 import 'work.dart';
 
@@ -35,14 +39,15 @@ class SendingState extends StatelessWidget {
       });
 }
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+/// The tabs of drivers, Maitrins and cleaners.
+class FieldTabs extends StatefulWidget {
+  const FieldTabs({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<FieldTabs> createState() => _FieldTabsState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _FieldTabsState extends State<FieldTabs> {
   bool _looked = false;
 
   /// The person went on to the work without marking attendance: that is never in the way.
@@ -80,114 +85,117 @@ class _HomePageState extends State<HomePage> {
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BinPage(jobId: d.requestId, binId: d.binId, label: d.label, atPhoto: true))));
   }
 
-  void _open(Widget page) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
+  @override
+  Widget build(BuildContext context) => Live(builder: (c, s) {
+        final t = s.t;
+        return TabShell([
+          TabPage(firstTab, Icons.home, t('today'), (_) => HomePage(first: _first, onGoOn: () => setState(() => _first = false))),
+          if (s.sync.hasTrips) TabPage('schools', Icons.school, t('schoolsTab'), (show) => SchoolsPage(show: show))
+          else TabPage('bins', Icons.delete_outline, t('binsTab'), (show) => BinsPage(show: show)),
+          TabPage('map', Icons.map_outlined, t('map'), (_) => const MapTab()),
+          if (s.sync.workDay() != null) TabPage('attend', Icons.event_available, t('tAttend'), (_) => const MyMonthPage()),
+          TabPage('me', Icons.person, t('me'), (_) => const MePage()),
+        ]);
+      });
+}
+
+/// The first page: the counts of the day, and the next thing to do.
+class HomePage extends StatelessWidget {
+  const HomePage({super.key, required this.first, required this.onGoOn});
+
+  /// Whether attendance is asked for before the work is shown.
+  final bool first;
+  final VoidCallback onGoOn;
 
   @override
   Widget build(BuildContext context) => Live(builder: (c, s) {
-        final t = s.t, sync = s.sync, who = s.api.person, today = isoDay(s.now()), work = todo(sync, today);
-        final (done, all) = progress(sync, today);
-        final now = work.firstOrNull, after = work.skip(1).where((w) => w.school != null).firstOrNull;
+        final t = s.t, sync = s.sync, today = isoDay(s.now()), work = todo(sync, today), now = work.firstOrNull;
         final next = !sync.hasTrips ? null : sync.trips?.all.where((x) => x.day.compareTo(today) > 0).firstOrNull;
         final empty = (!sync.hasTrips || sync.trips == null) && (!sync.hasWaste || sync.waste == null);
+        final any = daySchools(sync, today).isNotEmpty || (sync.waste?.jobs ?? const []).isNotEmpty;
         final day = sync.workDay(), came = day != null && (day.start != null || day.end != null), ask = day != null && !came && !day.absent;
-        final aside = ask && _first && now != null && (now.trip == null || !sync.departed(now.trip!));
-        return HomeFrame(
-            name: who?.name ?? '',
-            entries: true,
-            trailing: all > 0 ? Ring(done, all, t('workDone', done, all)) : null,
-            foot: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (day != null) const MyMonthRow(),
-              InkWell(
-                key: const Key('all'),
-                onTap: () => _open(const AllPage()),
-                child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
-                    child: Row(spacing: 8, children: [
-                      Expanded(
-                          child: Text(after == null ? '' : t('afterThis', after.school),
-                              maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                      Text(t('all'), style: const TextStyle(fontSize: 16, color: Look.quiet)),
-                      const Icon(Icons.chevron_right, color: Look.quiet),
-                    ]))),
-            ]),
-            children: [
-              const SendingState(),
-              if (ask) AttendAsk(day, small: now != null && !aside),
-              if (day != null && day.absent) Note(t('aAbsent'), Tone.bad, icon: Icons.event_busy_outlined),
-              if (came) AttendStrip(day),
-              if (came && now == null) EndButton(day, big: true),
-              if (aside) _later(s, now)
-              else if (now != null) ..._next(c, s, now, today)
-              else if (ask && all > 0) const SizedBox.shrink()
-              else if (empty && sync.busy) const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()))
-              else if (empty) ...[
-                Note(t(sync.hasTrips ? 'noTripsYet' : 'noWasteYet'), Tone.watch, icon: Icons.wifi),
-                _update(s),
-              ] else _Free(all > 0 ? t('dayDone') : t(sync.hasTrips ? 'noTrips' : 'noWork'), next == null ? null : t('nextTrip', dayText(next.day))),
-              if (came && now != null) EndButton(day, big: false),
-              if (sync.forgotten != null) Note(t('aForgot', dayText(sync.forgotten!)), Tone.watch, icon: Icons.history_toggle_off),
-              if (testServer) Text(t('testApp'), textAlign: TextAlign.center, style: const TextStyle(color: Look.quiet, fontSize: 14)),
-            ]);
+        final aside = ask && first && now != null && (now.trip == null || !sync.departed(now.trip!));
+        return WorkPage(over: hello(s), title: s.api.person?.name ?? '', children: [
+          const SendingState(),
+          if (ask) AttendAsk(day, small: now != null && !aside),
+          if (day != null && day.absent) Note(t('aAbsent'), Tone.bad, icon: Icons.event_busy_outlined),
+          if (!empty) Counts(_counts(c, s, today)),
+          if (came && now == null && day.end == null) EndButton(day, big: true),
+          if (aside) _later(s, now)
+          else if (now != null) ..._next(c, s, now, today)
+          else if (ask && any) const SizedBox.shrink()
+          else if (empty && sync.busy) const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()))
+          else if (empty) ...[
+            Note(t(sync.hasTrips ? 'noTripsYet' : 'noWasteYet'), Tone.watch, icon: Icons.wifi),
+            _update(s),
+          ] else if (any) WideCount(color: Look.green, icon: Icons.check_circle_outline, title: t('dayDone'), line: next == null ? null : t('nextTrip', dayText(next.day)))
+          else NextCard(picture: sync.hasTrips ? 'assets/pack.png' : 'assets/bin_done.png', title: t(sync.hasTrips ? 'noTrips' : 'noWork'), lines: [if (next != null) t('nextTrip', dayText(next.day))]),
+          if (sync.forgotten != null) Note(t('aForgot', dayText(sync.forgotten!)), Tone.watch, icon: Icons.history_toggle_off),
+          ...testNote(s),
+        ]);
       });
 
-  Widget _update(Services s) => FilledButton.icon(
+  static List<Widget> _counts(BuildContext c, Services s, String today) {
+    final t = s.t, bins = countBins(s.sync);
+    if (!s.sync.hasTrips) {
+      return [
+        Count(key: const Key('count-done'), color: Look.green, icon: Icons.check_circle_outline, number: '${bins.done}', label: t('cBinsDone'), onTap: () => s.go('bins', 'done')),
+        Count(key: const Key('count-left'), color: Look.orange, icon: Icons.delete_outline, number: '${bins.left}', label: t('cBinsLeft'), onTap: () => s.go('bins', 'left')),
+        Count(key: const Key('count-bags'), color: Look.blue, icon: Icons.shopping_bag_outlined, number: '${bins.bags}', label: t('cBags'), onTap: () => s.go('bins', 'done')),
+        Count(key: const Key('count-kg'), color: Look.purple, icon: Icons.scale_outlined, number: kgText(bins.grams), label: t('cKg'), onTap: () => s.go('bins', 'done')),
+      ];
+    }
+    final x = countSchools(s.sync, today);
+    return [
+      Count(key: const Key('count-done'), color: Look.green, icon: Icons.check_circle_outline, number: '${x.done}', label: t('cSchoolsDone'), onTap: () => s.go('schools', 'done')),
+      Count(key: const Key('count-left'), color: Look.orange, icon: Icons.school, number: '${x.left}', label: t('cSchoolsLeft'), onTap: () => s.go('schools', 'left')),
+      Count(key: const Key('count-pads'), color: Look.blue, icon: Icons.inventory_2_outlined, number: num3(x.pads), label: t('cPadsLeft'), onTap: () => s.go('schools', 'left')),
+      // a driver without waste work need not read about it
+      if ((s.sync.waste?.jobs ?? const []).isNotEmpty && s.sync.hasWaste)
+        Count(key: const Key('count-bins'), color: Look.purple, icon: Icons.delete_outline, number: '${bins.left}', label: t('cBinsTake'), onTap: () => unawaited(open<void>(c, const BinsPage(show: 'left')))),
+    ];
+  }
+
+  static Widget _update(Services s) => FilledButton.icon(
       key: const Key('update'), onPressed: s.sync.busy ? null : s.sync.run, icon: const Icon(Icons.refresh), label: Text(s.t('update')));
 
   /// The next work in one card, while the first question is whether the person has come.
   Widget _later(Services s, Work w) {
     final t = s.t, trip = w.trip, n = trip?.stops.where((x) => x.status != StopStatus.skipped).length ?? 0, bins = w.job == null ? 0 : s.sync.bins(w.job!).length;
-    return PinkCard(
-        key: const Key('work'), titleSize: 22, onTap: () => setState(() => _first = false),
-        chips: [(t(trip == null ? 'nextWork' : 'todaysTrip'), false)],
+    return NextCard(
+        key: const Key('work'), onTap: onGoOn, picture: trip == null ? 'assets/bin_todo.png' : 'assets/pack.png',
+        over: t(trip == null ? 'nextWork' : 'todaysTrip'),
         title: trip == null ? w.job!.school : '${n == 1 ? t('oneSchool') : t('schools', n)}, ${t('pads', num3(trip.totalPads))}',
         lines: [trip == null ? binsText(t, bins) : [trip.vehicle ?? t('noVehicle'), ?trip.driver].join(', ')]);
   }
 
   /// The next thing to do, and the one button for it.
-  List<Widget> _next(BuildContext c, Services s, Work w, String today) {
+  static List<Widget> _next(BuildContext c, Services s, Work w, String today) {
     final t = s.t, trip = w.trip, stop = w.stop, job = w.job, order = w.day.compareTo(today);
-    final bins = job == null ? 0 : s.sync.bins(job).length, schools = trip?.stops.where((x) => x.status != StopStatus.skipped).length ?? 0;
-    final (title, lines) = job != null
-        ? (job.school, [job.address, bins == 1 ? t('binLine') : t('binsLine', bins)])
+    final bins = job == null ? 0 : s.sync.bins(job).where((b) => !b.done).length, schools = trip?.stops.where((x) => x.status != StopStatus.skipped).length ?? 0;
+    final (over, title, lines) = job != null
+        ? (t('nextWork'), job.school, [job.address, binsText(t, bins)])
         : stop != null
-            ? (stop.name, [stop.address, '${t('pads', stop.pads)}, ${t('packets', stop.packets)}', if (stop.expectedAt != null) t('expected', stop.expectedAt)])
-            : (t('pads', trip!.totalPads), [schools == 1 ? t('oneSchool') : t('schools', schools), trip.vehicle ?? t('noVehicle'), trip.hubName]);
-    final contact = contactButtons(c, s, job?.contactPhone ?? stop?.contactPhone, job?.lat ?? stop?.lat, job?.lng ?? stop?.lng, short: true);
+            ? (stop.expectedAt == null ? t('nextSchool') : t('nextBy', stop.expectedAt), stop.name, [stop.address, '${t('pads', num3(stop.pads))}, ${t('packets', num3(stop.packets))}'])
+            : (t('trip'), t('pads', num3(trip!.totalPads)), [schools == 1 ? t('oneSchool') : t('schools', schools), trip.vehicle ?? t('noVehicle'), trip.hubName]);
+    void go(Widget page) => unawaited(open<void>(c, page));
+    final contact = contactButtons(c, s, job?.contactPhone ?? stop?.contactPhone, job?.lat ?? stop?.lat, job?.lng ?? stop?.lng, short: true).reversed.toList();
     return [
-      PinkCard(
-          picture: true,
-          chips: [(t(w.school == null ? 'trip' : 'nextWork'), false), if (order != 0) (order < 0 ? '${t('late')}, ${dayText(w.day)}' : dayText(w.day), order < 0)],
-          title: title, lines: lines.nonNulls.toList()),
-      if (trip != null && stop == null && !trip.loaded) ...[
-        Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
-        _update(s),
-      ] else if (trip != null && stop == null)
-        FilledButton.icon(
-            key: const Key('start'), onPressed: () => startTrip(s, trip), icon: const Icon(Icons.chevron_right, size: 28), label: Text(t('startTrip')))
-      else
-        FilledButton.icon(
-            key: const Key('go'), icon: const Icon(Icons.chevron_right, size: 28), label: Text(t(stop == null ? 'startWork' : 'givePads')),
-            onPressed: () => _open(stop == null ? ScanPage(job!.id) : DeliverPage(tripId: trip!.id, stopId: stop.id))),
-      Row(spacing: 12, children: [for (final b in [...contact.where((b) => b.key == const Key('directions')), mapButton(c, s, trip)]) Expanded(child: b)]),
-      ...contact.where((b) => b.key == const Key('call')),
-      if (trip != null && trip.loaded) ...routeButton(c, s, trip),
+      NextCard(
+          picture: job != null ? 'assets/bin_todo.png' : 'assets/pack.png', over: over, title: title, lines: lines.nonNulls.toList(),
+          tags: [if (order != 0) Tag(order < 0 ? '${t('late')}, ${dayText(w.day)}' : dayText(w.day), order < 0 ? Tone.bad : Tone.plain)],
+          children: [
+            if (trip != null && stop == null && !trip.loaded) ...[
+              Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
+              _update(s),
+            ] else if (trip != null && stop == null)
+              FilledButton.icon(key: const Key('start'), onPressed: () => startTrip(s, trip), icon: const Icon(Icons.play_arrow, size: 28), label: Text(t('startTrip')))
+            else if (stop != null)
+              FilledButton.icon(key: const Key('go'), icon: const Icon(Icons.play_arrow, size: 28), label: Text(t('startWork')), onPressed: () => go(DeliverPage(tripId: trip!.id, stopId: stop.id)))
+            else
+              FilledButton.icon(key: const Key('go'), icon: const Icon(Icons.qr_code_scanner, size: 28), label: Text(t('scanBin')), onPressed: () => go(ScanPage(job!.id))),
+            if (contact.length > 1 && MediaQuery.textScalerOf(c).scale(1) < 1.25) Row(spacing: 10, children: [for (final x in contact) Expanded(child: x)]) else ...contact,
+          ]),
     ];
   }
-}
-
-/// Nothing is left to do.
-class _Free extends StatelessWidget {
-  const _Free(this.text, this.next);
-  final String text;
-  final String? next;
-
-  @override
-  Widget build(BuildContext context) => Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(color: Look.green, borderRadius: BorderRadius.circular(32)),
-      child: Column(spacing: 16, children: [
-        const CircleAvatar(radius: 52, backgroundColor: Colors.white, child: Icon(Icons.check, size: 72, color: Look.green)),
-        Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.3, fontWeight: FontWeight.w700)),
-        if (next != null) Text(next!, key: const Key('next-trip'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18)),
-      ]));
 }

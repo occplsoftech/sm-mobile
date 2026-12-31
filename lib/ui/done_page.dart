@@ -28,13 +28,13 @@ class DonePage extends StatelessWidget {
         final moreBins = job != null && !s.sync.finished(job), next = todo(s.sync, isoDay(s.now())).firstOrNull;
         final tripDone = trip != null && trip.stops.every((x) => s.sync.view(x).status != StopStatus.waiting);
         final hint = job != null && !moreBins ? t(s.sync.bins(job).any((b) => b.bin.bags > 0) ? 'schoolDone' : 'schoolDoneNoBags') : tripDone ? t('allDone') : null;
-        void home() => Navigator.of(c).popUntil((r) => r.isFirst);
+        void home() => goHome(c);
         void correct() {
           home();
           unawaited(Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => bin ? CollectPage(entry.tripId) : StopPage(entry.tripId, entry.stopId!))));
         }
 
-        final (back, box) = refused ? (Look.pinkDark, const Color(0xff7a0040)) : (Look.green, Look.greenInk);
+        final (back, box) = refused ? (Look.red, const Color(0xff8a1812)) : (Look.green, Look.greenInk);
         const white = TextStyle(color: Colors.white, fontSize: 18);
         return AnnotatedRegion(
             value: SystemUiOverlayStyle.light,
@@ -64,14 +64,14 @@ class DonePage extends StatelessWidget {
                             Container(
                                 margin: const EdgeInsets.only(bottom: 14),
                                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                                decoration: BoxDecoration(color: box, borderRadius: BorderRadius.circular(24)),
+                                decoration: BoxDecoration(color: box, borderRadius: BorderRadius.circular(20)),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(t(next.school == null ? 'nextWork' : 'nextSchool'), style: white.copyWith(fontSize: 15)),
                                   Text(next.school ?? t('startTrip'), maxLines: 2, overflow: TextOverflow.ellipsis, style: white.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
                                 ])),
                           FilledButton.icon(
                               key: const Key('go-on'),
-                              style: FilledButton.styleFrom(backgroundColor: Look.yellow, foregroundColor: Look.ink),
+                              style: Look.onColour,
                               icon: const Icon(Icons.chevron_right, size: 28),
                               onPressed: refused ? correct
                                   : moreBins ? () => Navigator.of(c).pushReplacement(MaterialPageRoute<void>(builder: (_) => ScanPage(job.id)))
@@ -90,7 +90,7 @@ class _Sent extends StatelessWidget {
     final s = Services.of(context), later = waits && !s.sync.busy;
     return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(color: waits ? Look.yellow : Look.greenSoft, borderRadius: BorderRadius.circular(24)),
+        decoration: BoxDecoration(color: waits ? Look.yellowSoft : Look.greenSoft, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
           Icon(later ? Icons.cloud_off_outlined : waits ? Icons.cloud_upload_outlined : Icons.cloud_done_outlined, size: 22, color: waits ? Look.ink : Look.greenInk),
           Flexible(

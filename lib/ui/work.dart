@@ -32,12 +32,38 @@ List<Work> todo(Sync sync, String today) {
   return [...ready, ...waste, ...later];
 }
 
-/// How many schools of the day are done, of how many.
-(int, int) progress(Sync sync, String today) {
-  final stops = [
-    for (final t in sync.hasTrips ? sync.trips?.all ?? const <Trip>[] : const <Trip>[])
-      if (t.day.compareTo(today) <= 0) for (final x in t.stops) if (x.status != StopStatus.skipped) x,
-  ];
-  final jobs = sync.hasWaste ? sync.waste?.jobs ?? const <WasteJob>[] : const <WasteJob>[];
-  return (stops.where((x) => sync.view(x).status != StopStatus.waiting).length + jobs.where(sync.finished).length, stops.length + jobs.length);
+/// The schools of the trips up to [today], without those that get nothing.
+List<(Trip, Stop)> daySchools(Sync sync, String today) => [
+      for (final t in sync.hasTrips ? sync.trips?.all ?? const <Trip>[] : const <Trip>[])
+        if (t.day.compareTo(today) <= 0) for (final x in t.stops) if (x.status != StopStatus.skipped) (t, x),
+    ];
+
+/// What the first page counts for schools; a school that could not be served is done too.
+({int done, int left, int pads}) countSchools(Sync sync, String today) {
+  final all = daySchools(sync, today), left = all.where((x) => sync.view(x.$2).status == StopStatus.waiting);
+  return (done: all.length - left.length, left: left.length, pads: left.fold(0, (n, x) => n + x.$2.pads));
+}
+
+/// What it counts for dustbins, also what was not sent yet.
+({int done, int left, int bags, int grams}) countBins(Sync sync) {
+  var done = 0, left = 0, bags = 0, grams = 0;
+  for (final j in sync.hasWaste ? sync.waste?.jobs ?? const <WasteJob>[] : const <WasteJob>[]) {
+    for (final b in sync.bins(j)) {
+      if (b.done) {
+        done++;
+        bags += b.bin.bags;
+        grams += b.bin.grams ?? 0;
+      } else if (j.waiting) {
+        left++;
+      }
+    }
+  }
+  return (done: done, left: left, bags: bags, grams: grams);
+}
+
+/// The trip whose way the map shows: the one with the next work, else the last one of the day. Null for the waste work.
+Trip? mapTrip(Sync sync, String today) {
+  final next = todo(sync, today).firstOrNull;
+  if (next != null) return next.trip;
+  return daySchools(sync, today).lastOrNull?.$1;
 }

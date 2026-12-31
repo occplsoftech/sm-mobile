@@ -1,7 +1,7 @@
 name: smart_maitrin
 description: "Smart Maitrin: pad delivery for drivers and Maitrins, also without network."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 1.4.0+6
+version: 1.6.0+8
 
 environment:
   sdk: ^3.13.5

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../data/local_db.dart';
 import '../data/sync.dart';
-import 'all_page.dart';
+import 'counts.dart';
+import 'frame.dart';
+import 'lists.dart';
 import 'home_page.dart';
 import 'look.dart';
 import 'map_page.dart';
@@ -38,13 +40,13 @@ class TripPage extends StatelessWidget {
                   if (!trip.loaded) Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
                   if (trip.loaded && !out)
                     FilledButton.icon(
-                        key: const Key('start'), style: Look.green52, icon: const Icon(Icons.play_arrow), label: Text(t('startTrip')),
+                        key: const Key('start'), icon: const Icon(Icons.play_arrow), label: Text(t('startTrip')),
                         onPressed: () => startTrip(s, trip)),
                   if (out && left > 0) Tag(t('started'), Tone.good),
                   if (out && left == 0) Note(t('allDone'), Tone.good, icon: Icons.check_circle_outline),
                   mapButton(c, s, trip),
                   if (trip.loaded) ...routeButton(c, s, trip),
-                  for (final stop in trip.stops) _StopRow(trip, s.sync.view(stop)),
+                  Lines([for (final stop in trip.stops) StopLine(trip, s.sync.view(stop))]),
                   UpdateRow(s),
                 ])));
       });
@@ -66,41 +68,34 @@ class _Line extends StatelessWidget {
 /// How the school stands, in words and colour.
 List<Widget> stopTags(Services s, StopView v) => [
       switch (v.status) {
-        StopStatus.waiting => Tag(s.t('waiting'), Tone.plain),
+        StopStatus.waiting => Tag(s.t('waiting'), Tone.watch),
         StopStatus.delivered => Tag(s.t('delivered'), Tone.good),
-        StopStatus.notServed => Tag(s.t('notServed'), Tone.watch),
+        StopStatus.notServed => Tag(s.t('notServed'), Tone.bad),
         StopStatus.skipped => Tag(s.t('skipped'), Tone.plain),
       },
       if (v.unsent != null) Tag(s.t('unsentTag'), Tone.watch),
       if (v.refused != null) Tag(s.t('refusedTag'), Tone.bad),
     ];
 
-class _StopRow extends StatelessWidget {
-  const _StopRow(this.trip, this.view);
+/// One school of a trip in a list. [next]: it is the first that waits.
+class StopLine extends StatelessWidget {
+  StopLine(this.trip, this.view, {this.next = false}) : super(key: Key('stop-${view.stop.id}'));
   final Trip trip;
   final StopView view;
+  final bool next;
 
   @override
   Widget build(BuildContext context) {
-    final s = Services.of(context), stop = view.stop;
-    return Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-            key: Key('stop-${stop.id}'),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StopPage(trip.id, stop.id))),
-            child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  CircleAvatar(radius: 17, backgroundColor: Look.pinkSoft, child: Text('${stop.seq}', style: const TextStyle(color: Look.pinkInk, fontWeight: FontWeight.w700))),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-                    Text(stop.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                    Text([if (stop.pads > 0) '${s.t('pads', stop.pads)}, ${s.t('packets', stop.packets)}', ?stop.expectedAt].join('. '),
-                        style: const TextStyle(fontSize: 15, color: Look.quiet)),
-                    Wrap(spacing: 6, runSpacing: 4, children: stopTags(s, view)),
-                  ])),
-                  const Icon(Icons.chevron_right, color: Look.pink),
-                ]))));
+    final s = Services.of(context), stop = view.stop, waits = view.status == StopStatus.waiting;
+    return ListLine(
+        lead: waits || view.status == StopStatus.skipped
+            ? Dot(text: '${stop.seq}', back: Look.soft, ink: Look.main, size: 42)
+            : view.status == StopStatus.delivered
+                ? const Dot(icon: Icons.check, back: Look.green, size: 42)
+                : const Dot(icon: Icons.priority_high, back: Look.orange, size: 42),
+        title: stop.name,
+        lines: [[if (stop.pads > 0) s.t('pads', num3(stop.pads)), ?stop.expectedAt].join(', ')],
+        tags: next && waits ? [Tag(s.t('next'), Tone.plain), ...stopTags(s, view).skip(1)] : stopTags(s, view),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StopPage(trip.id, stop.id))));
   }
 }

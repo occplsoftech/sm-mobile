@@ -103,7 +103,7 @@ void main() {
 
     testWidgets('confirms that everything came', (w) async {
       await begin(w, 'PRINCIPAL', set: (o) => o.deliveries = [FakeOffice.delivery(3)]);
-      expect(find.text('Pads were delivered'), findsOneWidget);
+      expect(find.text('Pads were delivered, 30-12-2026'), findsOneWidget);
       await tap(w, 'check');
       expect(find.text('Did you get this many pads?'), findsOneWidget);
       expect(find.text('This cannot be changed after sending.'), findsOneWidget);
@@ -149,7 +149,7 @@ void main() {
 
     testWidgets('opens a receipt and sends or prints it', (w) async {
       await begin(w, 'PRINCIPAL', set: (o) => o.deliveries = [FakeOffice.delivery(4), FakeOffice.delivery(3, status: 'CONFIRMED', confirmed: 3424)]);
-      await tap(w, 'past');
+      await tap(w, 'nav-receipts');
       expect(find.text('Please check'), findsOneWidget);
       await tap(w, 'delivery-3');
       expect(find.text('DL-2026-00003'), findsOneWidget);
@@ -168,7 +168,7 @@ void main() {
       await begin(w, 'PRINCIPAL', set: (o) => o.problems = [
         {'id': 5, 'details': 'The waste was not collected.', 'reportedAt': '2026-12-20T04:00:00Z', 'status': 'CLOSED', 'closingNote': 'Collected on Monday'},
       ]);
-      await tap(w, 'problem');
+      await tap(w, 'nav-problem');
       expect(find.text('Collected on Monday'), findsOneWidget);
       expect(enabled(w, 'send'), isFalse);
       await tap(w, 'pBinBroken');
@@ -178,7 +178,6 @@ void main() {
       expect(office.sent.single.$2, {'details': 'A dustbin is broken. The lid is off'});
       expect(find.text('The hub has your report'), findsOneWidget);
       await tap(w, 'go-on');
-      await tap(w, 'problem');
       await tap(w, 'pOther');
       await write(w, 'details', 'short');
       expect(enabled(w, 'send'), isFalse);
@@ -189,7 +188,7 @@ void main() {
 
     testWidgets('sees who comes for the waste and what was taken', (w) async {
       await begin(w, 'PRINCIPAL', lang: Lang.mr);
-      await tap(w, 'waste');
+      await tap(w, 'nav-waste');
       expect(find.text('Santosh Kamble येणार'), findsOneWidget);
       expect(find.text('31-12-2026 पर्यंत'), findsOneWidget);
       expect(find.text('3 पिशव्या, 1.4 किलो'), findsOneWidget);
@@ -211,15 +210,14 @@ void main() {
     testWidgets('a school that left the programme is told so', (w) async {
       await begin(w, 'PRINCIPAL', set: (o) => o.leftProgramme = true);
       expect(find.text('This school is not in the programme now.'), findsOneWidget);
-      expect(find.byKey(const Key('problem')), findsNothing);
+      expect(find.byKey(const Key('nav-problem')), findsNothing);
     });
 
     testWidgets('signs out, and the next person does not see it', (w) async {
       await begin(w, 'PRINCIPAL');
-      await tap(w, 'menu');
+      await tap(w, 'nav-me');
       expect(find.text('Saved entries'), findsNothing);
-      await w.tap(find.text('Sign out'));
-      await settle(w);
+      await tap(w, 'sign-out');
       expect(find.byKey(const Key('sign-in')), findsOneWidget);
       expect(s.sync.desk, isNull);
     });
@@ -228,14 +226,14 @@ void main() {
   group('hub manager', () {
     testWidgets('sees the day: trip, stock, waste, team, problems', (w) async {
       await begin(w, 'MANAGER');
-      for (final text in ['Hello, Manager', 'Anil Kadam', "Today's trip", '2 of 4 schools', 'MH00DM0001, Ganesh Patil', '35,400 pads', '3 to give out', '2 open']) {
+      for (final text in ['Hello, Manager', 'Anil Kadam', '2/4', 'Schools done today', '35,400', 'Pads in stock', '3', 'Waste jobs to give', '2 problems open']) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
     });
 
     testWidgets('sees every school of the trip and calls the people on the vehicle', (w) async {
       await begin(w, 'MANAGER');
-      await tap(w, 'trip-5');
+      await tap(w, 'count-trip');
       expect(find.text('6,520 pads on the vehicle now'), findsOneWidget);
       expect(find.text('3,152 pads, 64 missing'), findsOneWidget);
       expect(find.text('2,920 pads, confirmed by the school'), findsOneWidget);
@@ -251,7 +249,7 @@ void main() {
         ..loadStatus = null);
       expect(find.text('Late, 29-12-2026'), findsOneWidget);
       expect(find.byKey(const Key('trip-7')), findsNothing);
-      await tap(w, 'trip-6');
+      await tap(w, 'count-trip');
       expect(find.text('The pads are not loaded yet. Load them on the web page.'), findsOneWidget);
     });
 
@@ -262,7 +260,7 @@ void main() {
 
     testWidgets('sees the stock and what is short', (w) async {
       await begin(w, 'MANAGER');
-      await tap(w, 'stock');
+      await tap(w, 'nav-stock');
       for (final text in ['35,400', 'pads, 4,425 packets', '2,984 pads', '9,616 pads', '39,264 pads', '5,832 pads short', 'Batch DEMO-1', '35,400 pads, use by 29-05-2028']) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
@@ -270,7 +268,7 @@ void main() {
 
     testWidgets('gives waste work of several schools to a cleaner', (w) async {
       await begin(w, 'MANAGER');
-      await tap(w, 'waste');
+      await tap(w, 'nav-waste');
       expect(find.text('To give out 3'), findsOneWidget);
       expect(find.text('Given 1'), findsOneWidget);
       expect(find.text('Done 3'), findsOneWidget);
@@ -296,7 +294,7 @@ void main() {
 
     testWidgets('gives a team member a new PIN', (w) async {
       await begin(w, 'MANAGER');
-      await tap(w, 'team');
+      await tap(w, 'nav-team');
       await tap(w, 'member-31');
       expect(find.byKey(const Key('release')), findsNothing);          // no phone is registered
       expect(enabled(w, 'save-pin'), isFalse);
@@ -314,7 +312,7 @@ void main() {
 
     testWidgets('lets a team member use another phone, after asking', (w) async {
       await begin(w, 'MANAGER');
-      await tap(w, 'team');
+      await tap(w, 'nav-team');
       expect(find.text('Maitrin, Redmi 9A'), findsOneWidget);
       await tap(w, 'member-32');
       await tap(w, 'release');
@@ -350,13 +348,13 @@ void main() {
     const small = Size(320, 568);
     testWidgets('the school pages fit a small phone with the largest text: ${lang.label}', (w) async {
       await begin(w, 'PRINCIPAL', lang: lang, text: 2, size: small, set: (o) => o.deliveries = [FakeOffice.delivery(4), FakeOffice.delivery(3, status: 'DIFFERENCE', confirmed: 3000)]);
-      await look(w, ['check', 'fewer', 'less', 'next', 'back', 'back', 'back', 'past', 'delivery-3', 'back', 'back', 'problem', 'pNotTaken', 'back', 'waste', 'back', 'check', 'all-came', 'go-on']);
+      await look(w, ['check', 'fewer', 'less', 'next', 'back', 'back', 'back', 'nav-receipts', 'delivery-3', 'back', 'nav-problem', 'pNotTaken', 'nav-waste', 'nav-me', 'nav-today', 'check', 'all-came', 'go-on']);
     });
 
     testWidgets('the hub pages fit a small phone with the largest text: ${lang.label}', (w) async {
       await begin(w, 'MANAGER', lang: lang, text: 2, size: small);
-      await look(w, ['trip-5', 'back', 'stock', 'back', 'waste', 'request-1', 'choose', 'person-34', 'back', 'tab-given', 'tab-done', 'back', 'team', 'member-32', 'release', 'no', 'back', 'back',
-        'problems', 'close-9']);
+      await look(w, ['count-trip', 'back', 'nav-stock', 'nav-waste', 'request-1', 'choose', 'person-34', 'back', 'tab-given', 'tab-done', 'nav-team', 'member-32', 'release', 'no', 'back',
+        'nav-today', 'problems', 'close-9']);
     });
   }
 
@@ -365,12 +363,14 @@ void main() {
 
     testWidgets('an older server without attendance shows no such page', (w) async {
       await begin(w, 'MANAGER');
+      await tap(w, 'count-team');
       expect(find.byKey(const Key('attend')), findsNothing);
-      expect(find.byKey(const Key('stock')), findsOneWidget);
+      expect(find.byKey(const Key('member-31')), findsOneWidget);
     });
 
     testWidgets('shows who came, and first whom to look at', (w) async {
       await team(w);
+      await tap(w, 'nav-team');
       expect(find.text('3 of 4 came, Leave requests: 2'), findsOneWidget);
       await tap(w, 'attend');
       expect(find.text('3 of 4 came'), findsOneWidget);
@@ -382,7 +382,7 @@ void main() {
 
     testWidgets('says that a day is all right', (w) async {
       await team(w);
-      await tap(w, 'attend');
+      await tap(w, 'count-team');
       await tap(w, 'person-33');
       expect(find.text('Marked far from the place of work.'), findsOneWidget);
       expect(enabled(w, 'save'), isFalse);
@@ -395,7 +395,7 @@ void main() {
 
     testWidgets('changes a time, with a reason', (w) async {
       await team(w);
-      await tap(w, 'attend');
+      await tap(w, 'count-team');
       await tap(w, 'person-33');
       await tap(w, 'out');
       await w.tap(find.text('OK'));
@@ -411,7 +411,7 @@ void main() {
 
     testWidgets('enters someone as absent, only with a reason and after asking', (w) async {
       await team(w);
-      await tap(w, 'attend');
+      await tap(w, 'count-team');
       await tap(w, 'person-34');
       expect(find.byKey(const Key('call')), findsOneWidget);
       await tap(w, 'absent');
@@ -426,7 +426,7 @@ void main() {
 
     testWidgets('a change that came too late says so and stays on the page', (w) async {
       await team(w);
-      await tap(w, 'attend');
+      await tap(w, 'count-team');
       await tap(w, 'person-34');
       await write(w, 'reason', 'Did not come');
       office.refuse = (409, {'message': 'Someone else changed this. Reload and try again.'});
@@ -438,7 +438,7 @@ void main() {
 
     testWidgets('goes to the day before and back to today', (w) async {
       await team(w);
-      await tap(w, 'attend');
+      await tap(w, 'count-team');
       await tap(w, 'day-back');
       expect(find.text('Tuesday, 29-12-2026'), findsOneWidget);
       expect(find.text('1 of 1 came'), findsOneWidget);
@@ -451,7 +451,7 @@ void main() {
 
     testWidgets('approves leave, and says no only with the reason', (w) async {
       await team(w);
-      await tap(w, 'attend');
+      await tap(w, 'count-team');
       await tap(w, 'leaves');
       expect(find.text('04-01-2027 to 05-01-2027, 2 days, Personal'), findsWidgets);
       await tap(w, 'yes-1');
@@ -469,7 +469,7 @@ void main() {
     for (final lang in Lang.values) {
       testWidgets('fits a small phone with large text, ${lang.name}', (w) async {
         await team(w, lang: lang, text: 1.6, size: const Size(320, 568));
-        await tap(w, 'attend');
+        await tap(w, 'count-team');
         expect(w.takeException(), isNull);
         await tap(w, 'person-33');
         expect(w.takeException(), isNull);

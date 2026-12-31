@@ -95,11 +95,11 @@ class _Paper extends StatelessWidget {
     final (icon, color, line) = got == null
         ? (Icons.info_outline, Look.quiet, t('closedByHub'))
         : got < given
-            ? (Icons.warning_amber_rounded, Look.pinkInk, t('missing', num3(given - got)))
+            ? (Icons.warning_amber_rounded, Look.badInk, t('missing', num3(given - got)))
             : (Icons.check, Look.greenInk, t('schoolConfirmed'));
     return Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: Look.pink, width: 2)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: Look.main, width: 2)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(r['foundation'] as String, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: Look.quiet)),
           Text(t('deliveryReceipt'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),

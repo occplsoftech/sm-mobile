@@ -13,6 +13,11 @@ class SchoolDesk {
   String? get nextDay => (_school['nextDelivery'] as Map?)?['day'] as String?;
   late final List<Given> deliveries = [for (final d in _school['deliveries'] as List? ?? const []) Given(d as Map<String, dynamic>)];
   late final List<Report> reports = [for (final p in _school['problems'] as List? ?? const []) Report(p as Map<String, dynamic>)];
+
+  /// What came in the month of [day]: as the school confirmed it, or as it was given while that is open.
+  int padsOfMonth(String day) => deliveries.where((d) => d.day.startsWith(day.substring(0, 7))).fold(0, (n, d) => n + (d.confirmed ?? d.pads));
+  int get receipts => deliveries.where((d) => !d.waiting && d.pads > 0).length;
+  int get openReports => reports.where((r) => r.open).length;
   late final WasteVisit? waiting = _waste['waiting'] == null ? null : WasteVisit(_waste['waiting'] as Map<String, dynamic>);
   late final List<WasteVisit> done = [for (final d in _waste['done'] as List? ?? const []) WasteVisit(d as Map<String, dynamic>)];
 }
@@ -63,6 +68,9 @@ class WasteVisit {
   bool get late => _j['overdue'] == true;
   String? get who => _j['collectorName'] as String?;
   int get bins => _j['bins'] as int;
+
+  /// Dustbins of it that nobody has been at yet.
+  int get left => bins - (_j['answered'] as int? ?? 0);
   int get bags => _j['bags'] as int;
   int get grams => _j['grams'] as int;
   int get missed => _j['notCollected'] as int;

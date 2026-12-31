@@ -88,7 +88,7 @@ void main() {
 
   testWidgets('shows the schools of the trip in order, and the next one with its way', (w) async {
     await begin(w);
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onShown();
     for (var n = 1; n <= 5; n++) {
       expect(k('pin-$n'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('a touched pin shows that school, and opens it', (w) async {
     await begin(w);
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onShown();
     await tap(w, 'pin-4');
     expect(find.text('School 14'), findsOneWidget);
@@ -130,7 +130,7 @@ void main() {
       five(f);
       f.hubLat = f.hubLng = null;
     });
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     expect(find.text('H'), findsNothing);
     expect(k('pin-5'), findsOneWidget);
     expect(w.widget<PolylineLayer>(find.byType(PolylineLayer)).polylines, hasLength(4));
@@ -139,7 +139,7 @@ void main() {
 
   testWidgets('without network the schools are a list with their distance, and the map can be opened again', (w) async {
     await begin(w, offline: true);
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onFailed();
     await settle(w);
     expect(find.textContaining('the map cannot be shown'), findsOneWidget);
@@ -157,7 +157,7 @@ void main() {
 
   testWidgets('a map that never comes gives way to the list', (w) async {
     await begin(w);
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     expect(k('tiles'), findsOneWidget);
     await w.pump(const Duration(seconds: 26));
     expect(find.textContaining('The network is slow'), findsOneWidget);
@@ -170,7 +170,7 @@ void main() {
       five(f);
       f.stops[14]!['lat'] = null;
     });
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onShown();
     expect(k('pin-4'), findsNothing);
     expect(k('school-4'), findsOneWidget);
@@ -185,7 +185,7 @@ void main() {
         x['lat'] = null;
       }
     });
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     expect(find.textContaining('so there is no map'), findsOneWidget);
     expect(k('school-1'), findsOneWidget);
     expect(k('map-again'), findsNothing);
@@ -195,7 +195,7 @@ void main() {
   testWidgets('follows the phone while the page is open and seen, and not after', (w) async {
     await begin(w);
     expect(place.moves.hasListener, isFalse);
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onShown();
     expect(place.moves.hasListener, isTrue);
     expect(k('me'), findsOneWidget);
@@ -213,15 +213,14 @@ void main() {
     await settle(w);
     expect(place.moves.hasListener, isTrue);
     await tap(w, 'to-me');
-    await w.tap(find.byType(BackButton));
-    await settle(w);
+    await tap(w, 'nav-today');
     expect(place.moves.hasListener, isFalse);
   });
 
   testWidgets('the map works without the place of the phone, and says how to turn it on', (w) async {
     await begin(w);
     place.fix = null;
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onShown();
     expect(k('me'), findsNothing);
     expect(k('pin-2'), findsOneWidget);
@@ -236,7 +235,7 @@ void main() {
       five(f);
       f.stops[14]!.addAll({'lat': 19.08, 'lng': 72.89});
     });
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onShown();
     await tap(w, 'pin-4');
     expect(find.text('School 14'), findsOneWidget);
@@ -246,7 +245,7 @@ void main() {
 
   testWidgets('a cleaner sees the schools with waste', (w) async {
     await begin(w, role: 'CLEANER', set: (_) {});
-    await tap(w, 'map');
+    await tap(w, 'nav-map');
     tiles.onShown();
     expect(find.text('0 of 1 done'), findsOneWidget);
     await tap(w, 'pin-1');
@@ -261,7 +260,7 @@ void main() {
         x['status'] = 'DELIVERED';
       }
     });
-    await tap(w, 'all');
+    await tap(w, 'nav-schools');
     await tap(w, 'trip-5');
     await tap(w, 'map');
     tiles.onShown();
@@ -276,14 +275,13 @@ void main() {
         f.stops[15]!['lat'] = null;
       });
       place.fix = null;
-      await tap(w, 'map');
+      await tap(w, 'nav-map');
       tiles.onShown();
       await tap(w, 'pin-2'); // on so small a map the next school may cover others until one zooms in
       expect(w.takeException(), isNull);
-      await w.tap(find.byType(BackButton));
-      await settle(w);
+      await tap(w, 'nav-today');
       place.fix = FakePlace().fix;
-      await tap(w, 'map');
+      await tap(w, 'nav-map');
       tiles.onFailed();
       await settle(w);
       expect(w.takeException(), isNull);

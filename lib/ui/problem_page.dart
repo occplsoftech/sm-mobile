@@ -41,7 +41,9 @@ class _ProblemPageState extends State<ProblemPage> with Sending {
     final done = await send((api) => api.post('/api/smart/my-school/problems', {'details': text}));
     if (!done || !mounted) return;
     final t = Services.of(context).t;
-    unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => OkPage(t('reported'), t('reportedHelp')))));
+    setState(() => _what = null); // the page stays in its tab
+    _details.clear();
+    unawaited(open<void>(context, OkPage(t('reported'), t('reportedHelp'))));
   }
 
   @override
@@ -53,7 +55,7 @@ class _ProblemPageState extends State<ProblemPage> with Sending {
         ], children: [
           Question(t('whatHappened')),
           for (final e in _icons.entries)
-            PickTile(key: Key(e.key), lead: Icon(e.value, size: 30, color: Look.pinkInk), title: t(e.key), on: _what == e.key, onTap: () => setState(() => _what = e.key)),
+            PickTile(key: Key(e.key), lead: Icon(e.value, size: 30, color: Look.main), title: t(e.key), on: _what == e.key, onTap: () => setState(() => _what = e.key)),
           TextField(
               key: const Key('details'), controller: _details, onChanged: (_) => setState(() {}), minLines: 2, maxLines: 5, maxLength: 400, style: const TextStyle(fontSize: 18),
               decoration: InputDecoration(labelText: t('writeShort'), alignLabelWithHint: true, helperText: _what == 'pOther' && text == null ? t('tenLetters') : null)),

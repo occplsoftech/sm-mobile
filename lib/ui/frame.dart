@@ -1,15 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../api/waste.dart' show kgText;
+import '../config.dart';
 import '../i18n/texts.dart';
-import 'entries_page.dart';
-import 'language.dart';
 import 'look.dart';
 import 'services.dart';
+import 'tabs.dart';
 
 Future<T?> open<T>(BuildContext c, Widget page) => Navigator.of(c).push<T>(MaterialPageRoute<T>(builder: (_) => page));
 
@@ -21,165 +19,69 @@ String binsText(Texts t, int n) => n == 1 ? t('binLine') : t('binsLine', n);
 
 const roleTexts = {'DRIVER': 'driver', 'CLEANER': 'cleaner', 'MAITRIN': 'maitrin', 'PRINCIPAL': 'principal', 'SCHOOL_STAFF': 'schoolStaff', 'MANAGER': 'manager'};
 
-/// The first page of everyone: who is signed in, the menu, the work, and one line at the bottom.
-class HomeFrame extends StatelessWidget {
-  const HomeFrame({super.key, required this.name, required this.children, this.trailing, this.foot, this.entries = false});
-  final String name;
-  final List<Widget> children;
-  final Widget? trailing, foot;
-
-  /// Whether this person keeps entries on the phone.
-  final bool entries;
-
-  Future<void> _signOut(BuildContext c, Services s) async {
-    if (s.sync.entries.isNotEmpty) return say(c, s.t('signOutWait'));
-    await s.api.signOut();
-    s.sync.clear();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Services.of(context), t = s.t;
-    return AnnotatedRegion(
-        value: SystemUiOverlayStyle.dark,
-        child: Scaffold(
-            body: SafeArea(
-                child: Column(children: [
-          Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 4, 6),
-              child: Row(children: [
-                Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${t('hello')}, ${t(roleTexts[s.api.person?.role] ?? 'maitrin')}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, color: Look.quiet)),
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                ])),
-                ?trailing,
-                PopupMenuButton<VoidCallback>(key: const Key('menu'), onSelected: (f) => f(), itemBuilder: (_) => [
-                      PopupMenuItem(value: () => showDialog<void>(context: context, builder: (_) => AlertDialog(title: Text(t('language')), content: const LanguageChoice())),
-                          child: Text(t('language'))),
-                      if (entries) PopupMenuItem(value: () => unawaited(open<void>(context, const EntriesPage())), child: Text(t('entries'))),
-                      PopupMenuItem(value: () => _signOut(context, s), child: Text(t('signOut'))),
-                    ]),
-              ])),
-          Expanded(
-              child: RefreshIndicator(
-                  onRefresh: s.sync.run,
-                  child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                      child: Center(
-                          child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 560),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: children)))))),
-          ?foot,
-        ]))));
-  }
-}
-
-class Chip2 extends StatelessWidget {
-  const Chip2(this.text, {super.key, this.back = Look.yellow});
-  final String text;
-  final Color back;
-
-  @override
-  Widget build(BuildContext context) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Look.ink)));
-}
-
-/// The big card with the next thing. [late] chips are white.
-class PinkCard extends StatelessWidget {
-  const PinkCard({super.key, required this.chips, required this.title, required this.lines, this.picture = false, this.trailing, this.onTap, this.titleSize = 27});
-  final List<(String, bool)> chips;
+/// The head of a page in a tab: a few quiet words, and what it is about.
+class Head extends StatelessWidget {
+  const Head(this.title, {super.key, this.over});
   final String title;
-  final List<String> lines;
-  final bool picture;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final double titleSize;
+  final String? over;
 
   @override
-  Widget build(BuildContext context) => Material(
-      color: Look.pink,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(32),
-      child: InkWell(
-          onTap: onTap,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-                padding: EdgeInsets.fromLTRB(20, 18, 20, picture ? 12 : 18),
-                child: Row(spacing: 12, children: [
-                  Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-                    Wrap(spacing: 8, runSpacing: 6, children: [for (final (text, late) in chips) Chip2(text, back: late ? Colors.white : Look.yellow)]),
-                    const SizedBox(height: 2),
-                    Text(title, style: TextStyle(color: Colors.white, fontSize: titleSize, height: 1.25, fontWeight: FontWeight.w700)),
-                    for (final l in lines) Text(l, style: const TextStyle(color: Colors.white, fontSize: 17)),
-                  ])),
-                  ?trailing,
-                ])),
-            if (picture) ExcludeSemantics(child: Image.asset('assets/school.png', fit: BoxFit.fitWidth)),
-          ])));
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (over != null) Text(over!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, color: Look.quiet)),
+        Semantics(header: true, child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 23, height: 1.25, fontWeight: FontWeight.w700))),
+      ]));
 }
 
-/// How much of the work is done.
-class Ring extends StatelessWidget {
-  const Ring(this.done, this.all, this.label, {super.key, this.size = 58, this.color = Look.green, this.back = Look.greenSoft, this.ink = Look.ink});
-  final int done, all;
-  final String label;
-  final double size;
-  final Color color, back, ink;
+/// Hello, driver
+String hello(Services s) => '${s.t('hello')}, ${s.t(roleTexts[s.api.person?.role] ?? 'maitrin')}';
 
-  @override
-  Widget build(BuildContext context) => Semantics(
-      label: label,
-      excludeSemantics: true,
-      child: SizedBox.square(
-          dimension: size,
-          child: Stack(fit: StackFit.expand, children: [
-            Padding(
-                padding: const EdgeInsets.all(4),
-                child: CircularProgressIndicator(value: all == 0 ? 0 : done / all, strokeWidth: size / 8, strokeCap: StrokeCap.round, color: color, backgroundColor: back)),
-            Center(
-                child: SizedBox(
-                    width: size * .58,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: Text('$done/$all', style: TextStyle(fontSize: size / 4, fontWeight: FontWeight.w700, color: ink))))),
-          ])));
-}
+/// Only in an app that is not for real work.
+List<Widget> testNote(Services s) => [if (testServer) Text(s.t('testApp'), textAlign: TextAlign.center, style: const TextStyle(color: Look.quiet, fontSize: 14))];
 
-/// A page with one job: its content, and the buttons for it at the bottom.
+/// A page with one job: its content, and the buttons for it at the bottom. In a tab it has a head instead of the way back.
 class WorkPage extends StatelessWidget {
-  const WorkPage({super.key, required this.title, required this.children, this.bottom = const [], this.onBack});
+  const WorkPage({super.key, required this.title, this.over, required this.children, this.bottom = const [], this.onBack});
   final String title;
+
+  /// A few words above the title; only in a tab.
+  final String? over;
   final List<Widget> children, bottom;
 
   /// To the question before this one; null leaves the page.
   final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) => PopScope(
-      canPop: onBack == null,
-      onPopInvokedWithResult: (left, _) {
-        if (!left) onBack?.call();
-      },
-      child: Scaffold(
-          appBar: AppBar(leading: BackButton(key: const Key('back'), onPressed: onBack), title: Text(title)),
-          body: SafeArea(
-              child: Center(
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Expanded(
-                            child: SingleChildScrollView(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: children))),
-                        if (bottom.isNotEmpty)
-                          Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: bottom)),
-                      ]))))));
+  Widget build(BuildContext context) {
+    final tab = InTab.of(context);
+    // with large text the tabs and a button would leave a small phone no room for the list
+    final under = tab && MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    Widget content = SingleChildScrollView(
+        physics: tab ? const AlwaysScrollableScrollPhysics() : null,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [...children, if (under) ...bottom]));
+    if (tab) content = RefreshIndicator(onRefresh: Services.of(context).sync.run, child: content);
+    return PopScope(
+        canPop: onBack == null,
+        onPopInvokedWithResult: (left, _) {
+          if (!left) onBack?.call();
+        },
+        child: Scaffold(
+            appBar: tab ? null : AppBar(leading: BackButton(key: const Key('back'), onPressed: onBack), title: Text(title)),
+            body: SafeArea(
+                child: Center(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          if (tab) Head(title, over: over),
+                          Expanded(child: content),
+                          if (bottom.isNotEmpty && !under)
+                            Padding(
+                                padding: EdgeInsets.fromLTRB(16, 4, 16, tab ? 12 : 16),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: bottom)),
+                        ]))))));
+  }
 }
 
 class Question extends StatelessWidget {
@@ -210,9 +112,9 @@ class PickTile extends StatelessWidget {
       button: onTap != null,
       selected: on,
       child: Material(
-          color: on == true ? Look.pinkSoft : Look.tile,
+          color: on == true ? Look.soft : Look.tile,
           clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: on == true ? Look.pink : Look.tile, width: 3)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: on == true ? Look.main : Look.line, width: on == true ? 2.5 : 1)),
           child: InkWell(
               onTap: onTap,
               child: Padding(
@@ -225,15 +127,15 @@ class PickTile extends StatelessWidget {
                       if (sub != null) Text(sub!, style: const TextStyle(fontSize: 15, color: Look.quiet)),
                     ])),
                     if (trailing != null) trailing!
-                    else if (on == true) const Icon(Icons.check, color: Look.pink, size: 28)
-                    else if (on == null && onTap != null) const Icon(Icons.chevron_right, color: Look.pinkInk),
+                    else if (on == true) const Icon(Icons.check, color: Look.main, size: 28)
+                    else if (on == null && onTap != null) const Icon(Icons.chevron_right, color: Look.main),
                   ])))));
 }
 
 /// A round sign: an icon, a number, or the first letter of a name.
 class Dot extends StatelessWidget {
-  const Dot({super.key, this.icon, this.text, this.back = Look.pink, this.ink = Colors.white, this.size = 46});
-  Dot.of(String name, {super.key, this.size = 46}) : icon = null, text = name.isEmpty ? '' : name.characters.first, back = Look.pink, ink = Colors.white;
+  const Dot({super.key, this.icon, this.text, this.back = Look.main, this.ink = Colors.white, this.size = 46});
+  Dot.of(String name, {super.key, this.size = 46}) : icon = null, text = name.isEmpty ? '' : name.characters.first, back = Look.main, ink = Colors.white;
   final IconData? icon;
   final String? text;
   final Color back, ink;
@@ -300,7 +202,7 @@ class OkPage extends StatelessWidget {
                       ])))),
                       const SizedBox(height: 12),
                       FilledButton(
-                          key: const Key('go-on'), style: FilledButton.styleFrom(backgroundColor: Look.yellow, foregroundColor: Look.ink),
+                          key: const Key('go-on'), style: Look.onColour,
                           onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst), child: Text(Services.of(context).t('ok'))),
                     ])))));
   }

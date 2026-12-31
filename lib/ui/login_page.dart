@@ -69,7 +69,7 @@ class _LoginPageState extends State<LoginPage> {
         return Sheet(children: [
           const SizedBox(height: 12),
           const Center(child: Lotus(size: 96)),
-          Text(t('appName'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Look.pink)),
+          Text(t('appName'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Look.main)),
           const Center(child: LanguageChoice()),
           if (testServer) Note(t('testApp'), Tone.watch),
           if (s.sync.signInNeeded) Note(t('signInAgain'), Tone.watch, icon: Icons.lock_outline),

@@ -7,6 +7,7 @@ import '../api/attend.dart';
 import '../i18n/texts.dart';
 import 'attend_home.dart';
 import 'attend_page.dart';
+import 'counts.dart';
 import 'frame.dart';
 import 'leave_page.dart';
 import 'look.dart';
@@ -78,7 +79,7 @@ class _TeamDayPageState extends State<TeamDayPage> {
         final next = dayAfter(shown);
         return WorkPage(title: t(_day == null ? 'tToday' : 'tAttend'), bottom: [
           PickTile(
-              key: const Key('leaves'), lead: const Dot(icon: Icons.event_outlined, back: Look.pinkSoft, ink: Look.pinkInk), title: t('tLeaves'),
+              key: const Key('leaves'), lead: const Dot(icon: Icons.event_outlined, back: Look.soft, ink: Look.main), title: t('tLeaves'),
               sub: waiting == 0 ? t('tNoneNew') : t('tNew', waiting), onTap: () => unawaited(open<void>(c, const TeamLeavePage()))),
         ], children: [
           if (_day == null) const DeskState(),
@@ -90,7 +91,7 @@ class _TeamDayPageState extends State<TeamDayPage> {
           if (_why != null) Note(_why!, Tone.bad, icon: Icons.error_outline),
           if (d == null && _why == null) const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator())),
           if (d != null) ...[
-            PinkCard(chips: [if (d.holiday != null) (d.holiday!, false)], title: t('tCame', d.count('here'), d.people.length), lines: [if (teamLine(t, d).isNotEmpty) teamLine(t, d)]),
+            NextCard(tags: [if (d.holiday != null) Tag(d.holiday!, Tone.watch)], title: t('tCame', d.count('here'), d.people.length), titleSize: 25, lines: [if (teamLine(t, d).isNotEmpty) teamLine(t, d)]),
             if (d.people.isEmpty) Note(t('tNoTeam'), Tone.plain),
             if (look.isNotEmpty) head(t('tLook')),
             for (final p in look) _line(s, d.day, p),
@@ -217,7 +218,7 @@ class _PersonDayPageState extends State<PersonDayPage> with Sending {
         ], children: [
           Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: Look.tile, borderRadius: BorderRadius.circular(26)),
+              decoration: Look.box(),
               child: Row(spacing: 16, children: [
                 Face(d.photo, _p.name, size: 104),
                 Expanded(
@@ -267,7 +268,7 @@ class _TeamLeavePageState extends State<TeamLeavePage> with Sending {
   Widget build(BuildContext context) => Live(builder: (c, s) {
         final t = s.t, desk = hubDesk(s), waiting = desk?.leaveWaiting ?? const <TeamLeave>[], done = desk?.leaveDone ?? const <TeamLeave>[];
         Widget card(List<Widget> children) => Container(
-            padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Look.tile, borderRadius: BorderRadius.circular(26)),
+            padding: const EdgeInsets.all(16), decoration: Look.box(),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: children));
         String line(LeaveAsked l) => '${leaveDays(t, l, s.now())}, ${t.days(l.days)}, ${t('l${l.kind}')}';
         return WorkPage(title: t('tLeaves'), children: [
@@ -282,7 +283,7 @@ class _TeamLeavePageState extends State<TeamLeavePage> with Sending {
               Row(spacing: 10, children: [
                 Expanded(
                     child: FilledButton.icon(
-                        key: Key('yes-${l.leave.id}'), style: Look.green52.copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(54)), textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+                        key: Key('yes-${l.leave.id}'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                         onPressed: busy ? null : () => _answer(s, l, true), icon: const Icon(Icons.check), label: Text(t('lYesDo')))),
                 Expanded(child: OutlinedButton.icon(key: Key('no-${l.leave.id}'), onPressed: busy ? null : () => _answer(s, l, false), icon: const Icon(Icons.close), label: Text(t('lNoDo')))),
               ]),

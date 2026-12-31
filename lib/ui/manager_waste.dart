@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/desk.dart';
+import 'counts.dart';
 import 'frame.dart';
 import 'look.dart';
 import 'manager_page.dart';
@@ -38,20 +39,12 @@ class _HubWastePageState extends State<HubWastePage> {
                 label: Text(ids.length == 1 ? t('giveWorkOne') : t('giveWork', ids.length))),
         ], children: [
           const DeskState(),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final (tab, key, text, n) in [
-              (_Tab.give, 'tab-give', 'tabGive', desk?.toGive.length ?? 0), (_Tab.given, 'tab-given', 'tabGiven', desk?.given.length ?? 0),
-              (_Tab.done, 'tab-done', 'tabDone', desk?.collectedTotal ?? 0),
-            ])
-              ChoiceChip(
-                  key: Key(key), label: Text('${t(text)} $n'), selected: _tab == tab, showCheckmark: false, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-                  side: BorderSide.none, shape: const StadiumBorder(), backgroundColor: Look.tile, selectedColor: Look.pink,
-                  labelStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _tab == tab ? Colors.white : Look.ink),
-                  onSelected: (_) => setState(() {
-                        _tab = tab;
-                        _chosen.clear();
-                      })),
-          ]),
+          Parts([
+            ('tab-give', t('tabGive'), desk?.toGive.length ?? 0), ('tab-given', t('tabGiven'), desk?.given.length ?? 0), ('tab-done', t('tabDone'), desk?.collectedTotal ?? 0),
+          ], const {_Tab.give: 'tab-give', _Tab.given: 'tab-given', _Tab.done: 'tab-done'}[_tab]!, (key) => setState(() {
+                _tab = const {'tab-give': _Tab.give, 'tab-given': _Tab.given, 'tab-done': _Tab.done}[key]!;
+                _chosen.clear();
+              })),
           if (list.isEmpty) Note(t(done ? 'noneDone' : _tab == _Tab.give ? 'nothingToGive' : 'noneGiven'), Tone.plain),
           for (final r in list)
             if (done)
@@ -61,7 +54,7 @@ class _HubWastePageState extends State<HubWastePage> {
             else
               PickTile(
                   key: Key('request-${r.id}'), on: ids.contains(r.id), title: r.school,
-                  lead: r.collector == null ? const Dot(icon: Icons.delete_outline, back: Look.pinkSoft, ink: Look.pinkInk) : Dot.of(r.collector!),
+                  lead: r.collector == null ? const Dot(icon: Icons.delete_outline, back: Look.orange) : Dot.of(r.collector!),
                   sub: [if (r.late) t('late'), dayText(r.dueOn), binsText(t, r.bins), if (r.given) r.collector].join(', '),
                   onTap: () => setState(() => _chosen.contains(r.id) ? _chosen.remove(r.id) : _chosen.add(r.id))),
         ]);

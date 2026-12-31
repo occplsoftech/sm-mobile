@@ -7,6 +7,7 @@ import '../api/desk.dart';
 import '../i18n/texts.dart';
 import 'frame.dart';
 import 'look.dart';
+import 'manager_attend.dart';
 import 'manager_page.dart';
 import 'services.dart';
 
@@ -15,9 +16,13 @@ class TeamPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Live(builder: (c, s) {
-        final t = s.t, team = hubDesk(s)?.team ?? const <Member>[];
+        final t = s.t, desk = hubDesk(s), team = desk?.team ?? const <Member>[], day = desk?.attend, leave = desk?.leaveWaiting.length ?? 0;
         return WorkPage(title: t('team'), children: [
           const DeskState(),
+          if (day != null)
+            PickTile(
+                key: const Key('attend'), lead: const Dot(icon: Icons.how_to_reg_outlined, back: Look.green), title: t('tToday'), onTap: () => unawaited(open<void>(c, const TeamDayPage())),
+                sub: [t('tCame', day.count('here'), day.people.length), if (leave > 0) '${t('tLeaves')}: $leave'].join(', ')),
           if (team.isEmpty) Note(t('noTeam'), Tone.plain),
           for (final m in team)
             PickTile(
@@ -111,7 +116,7 @@ class HubProblemsPage extends StatelessWidget {
           for (final p in all)
             Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Look.tile, borderRadius: BorderRadius.circular(22)),
+                decoration: Look.box(),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
                   Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Tag(texts.containsKey(p.type) ? t(p.type) : p.typeLabel, Tone.bad), Text(whenText(p.at), style: const TextStyle(fontSize: 14, color: Look.quiet)),
