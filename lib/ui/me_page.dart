@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'entries_page.dart';
+import 'field_stock.dart';
+import 'fit_bins.dart';
 import 'frame.dart';
+import 'history_page.dart';
 import 'language.dart';
 import 'lists.dart';
 import 'look.dart';
@@ -37,6 +40,7 @@ class MePage extends StatelessWidget {
                 key: const Key('entries'), lead: Dot(icon: Icons.cloud_upload_outlined, back: s.sync.refused > 0 ? Look.red : s.sync.unsent > 0 ? Look.orange : Look.green), title: t('entries'),
                 sub: s.sync.refused > 0 ? t('refused', s.sync.refused) : s.sync.unsent > 0 ? t('unsent', s.sync.unsent) : t('noEntries'),
                 onTap: () => unawaited(open<void>(c, const EntriesPage()))),
+          ...hubLinks(c, s),
           Container(
               padding: const EdgeInsets.all(16), decoration: Look.box(),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
@@ -49,4 +53,16 @@ class MePage extends StatelessWidget {
           ...testNote(s),
         ]);
       });
+}
+
+/// What a driver or Maitrin can look up besides the work of the day.
+List<Widget> hubLinks(BuildContext c, Services s) {
+  final t = s.t, role = s.api.person?.role;
+  PickTile link(String key, IconData icon, Color back, String title, String sub, Widget Function() page) =>
+      PickTile(key: Key(key), lead: Dot(icon: icon, back: back), title: t(title), sub: t(sub), onTap: () => unawaited(open<void>(c, page())));
+  return [
+    if (role == 'MAITRIN' || role == 'DRIVER') link('stock', Icons.inventory_2_outlined, Look.blue, 'stock', 'padsHere', () => const FieldStockPage()),
+    if (role == 'MAITRIN') link('fit-bins', Icons.qr_code_2, Look.purple, 'fitBins', 'fitBinsSub', () => const FitBinsPage()),
+    if (role == 'MAITRIN' || role == 'DRIVER') link('past', Icons.history, Look.green, 'workHistory', 'earlierTrips', () => const HistoryPage()),
+  ];
 }

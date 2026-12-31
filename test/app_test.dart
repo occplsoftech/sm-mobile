@@ -115,7 +115,7 @@ void main() {
       s = Services(
           api: api, db: db, sync: sync, t: Texts(lang), place: place, camera: camera, scanner: scanner.view, selfie: FakeSelfie(camera).view, tiles: FakeTiles().view, phoneName: 'Redmi', appVersion: '1',
           newId: () => '00000000-0000-4000-8000-${'${n++}'.padLeft(12, '0')}', now: () => DateTime(2026, 12, 30, 9),
-          receiptOut: (_, _, {required print}) async {},
+          labelsOut: (_, _, {required print}) async {}, receiptOut: (_, _, {required print}) async {},
           openLink: (u) async {
             links.add(u);
             return true;

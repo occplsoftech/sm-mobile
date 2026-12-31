@@ -151,6 +151,110 @@ class FakeServer {
         ],
       };
 
+  // ---- the stock and the dustbins of the hub
+
+  /// TO_LOAD, OUT or TO_RETURN.
+  String tripState = 'TO_LOAD';
+  String? refuseLoad;
+  Map<String, dynamic>? received, loadBody, returned;
+  final List<(String, int, Map<String, dynamic>?)> binCalls = [];
+  late final Map<int, Map<String, dynamic>> hubBins = {
+    for (final n in [1, 2, 3])
+      30 + n: {'id': 30 + n, 'binNo': n, 'washroom': 'Washroom $n', 'status': n == 2 ? 'FITTED' : 'NEW', 'fittedOn': n == 2 ? '2026-12-01' : null, 'fittedBy': n == 2 ? 'Asha' : null,
+        'brokenNote': null, 'labelCode': codes[20 + n], 'labelPrinted': n == 2, 'version': 1, 'photo': null},
+  };
+
+  http.Response? _hub(http.Request r) {
+    final path = r.url.path, at = r.url.pathSegments, what = at.last, get = r.method == 'GET';
+    Map<String, dynamic> sent() => jsonDecode(r.body) as Map<String, dynamic>;
+    http.Response only(Set<String> roles, Object Function() answer) => roles.contains(role) ? json(answer()) : json({'message': 'Not allowed'}, 403);
+    const field = {'MAITRIN', 'DRIVER'}, maitrin = {'MAITRIN'};
+    final vehicle = [{'batchId': 8, 'batchNo': 'B-1', 'expiresOn': '2028-10-31', 'pads': 32}];
+    if (path.endsWith('/field/stock')) {
+      return only(field, () => {
+            'hubName': 'Kurla School', 'pads': 10004, 'packets': 1250, 'padsPerPacket': 8, 'padsPerCarton': 240,
+            'batches': [
+              {'batchNo': 'B-0', 'madeOn': '2023-01-01', 'expiresOn': '2026-01-01', 'pads': 4, 'expired': true},
+              {'batchNo': 'B-1', 'madeOn': '2026-10-31', 'expiresOn': '2028-10-31', 'pads': 10000, 'expired': false},
+            ],
+            'transfers': [
+              if (received == null)
+                {'id': 4, 'transferNo': 'TR-2026-0004', 'stationName': 'Thane station', 'sentPads': 1600, 'openPads': 0, 'status': 'IN_TRANSIT', 'carrier': 'By train', 'version': 2,
+                  'lines': [{'id': 41, 'batchNo': 'B-2', 'madeOn': '2026-11-30', 'expiresOn': '2028-11-30', 'sentPads': 1600, 'openPads': 0}]},
+            ],
+            'trips': [
+              {'tripId': 5, 'day': '2026-12-30', 'routeName': 'North route', 'vehicleRegNo': 'MH01AB1234', 'tripVersion': version, 'loadVersion': tripState == 'TO_LOAD' ? null : 6,
+                'state': tripState, 'totalPads': pads * 2, 'totalCartons': 4, 'onVehicle': tripState == 'TO_LOAD' ? <Object>[] : vehicle},
+            ],
+          });
+    }
+    if (what == 'receive') {
+      return only(field, () {
+        received = sent();
+        return {'id': 4, 'status': 'RECEIVED'};
+      });
+    }
+    if (path.contains('/field/trips/') && what == 'load') {
+      if (!get && refuseLoad != null) return json({'message': refuseLoad}, 409);
+      return only(field, () {
+        if (!get) {
+          loadBody = sent();
+          loaded = true;
+        }
+        return {
+          'trip': {'id': 5, 'routeName': 'North route', 'hubName': 'Kurla School', 'day': '2026-12-30', 'vehicleRegNo': 'MH01AB1234'}, 'status': loaded ? 'OUT' : null, 'tripVersion': version, 'version': loaded ? 1 : null,
+          'stops': [for (final x in trip()['stops'] as List) {'stopId': (x as Map)['stopId'], 'name': x['name'], 'girls': 5, 'plannedPads': pads, 'packets': pads ~/ 8, 'skipped': null}],
+          'totalPads': pads * 2, 'padsPerPacket': 8, 'atHub': 10000, 'enough': true, 'onVehicle': <Object>[],
+        };
+      });
+    }
+    if (path.contains('/field/trips/') && what == 'return') {
+      return only(field, () {
+        returned = sent();
+        return {'status': 'RETURNED'};
+      });
+    }
+    if (!path.contains('/bins')) return null;
+    if (path.contains('/collect/')) return null;
+    if (path.endsWith('/bins/schools')) {
+      return only(maitrin, () {
+        final fitted = hubBins.values.where((b) => b['status'] == 'FITTED').length;
+        final all = [
+          {'udise': '27960000011', 'name': 'School 11', 'hubName': 'Kurla School', 'expected': 3, 'bins': 3, 'fitted': fitted, 'broken': 0, 'state': 'WAITING'},
+          {'udise': '27960000012', 'name': 'School 12', 'hubName': 'Kurla School', 'expected': 2, 'bins': 2, 'fitted': 2, 'broken': 0, 'state': 'READY'},
+        ], state = r.url.queryParameters['state'] ?? '';
+        final items = [for (final x in all) if (state.isEmpty || x['state'] == state) x];
+        return {'items': items, 'total': items.length, 'page': 0, 'size': 50};
+      });
+    }
+    if (what == 'labels') {
+      return only(maitrin, () => [
+            for (final b in hubBins.values)
+              {'binId': b['id'], 'udise': '27960000011', 'school': 'School 11', 'washroom': b['washroom'], 'binNo': b['binNo'], 'code': b['labelCode'], 'grid': ['101', '010', '111']},
+          ]);
+    }
+    if (path.endsWith('/bins/check')) {
+      return only(maitrin, () {
+        final text = sent()['text'] as String, id = codes.entries.where((c) => labelText(c.value) == text).firstOrNull?.key, old = text == labelText('AAAABBBB9999');
+        if (id == null && !old) return {'result': 'UNKNOWN'};
+        return {'result': old ? 'CANCELLED' : 'OK', 'binId': 31, 'udise': '27960000011', 'school': 'School 11', 'washroom': 'Washroom 1', 'binNo': 1, 'binStatus': 'NEW'};
+      });
+    }
+    if (get) return only(maitrin, () => {'udise': '27960000011', 'name': 'School 11', 'expected': 3, 'mayChange': false, 'bins': hubBins.values.toList()});
+    if (refuseWith != null) return json({'message': refuseWith}, refuseStatus);
+    return only(maitrin, () {
+      final id = int.parse(at[at.length - 2]), b = hubBins[id]!, body = what == 'photo' ? null : sent();
+      binCalls.add((what, id, body));
+      return hubBins[id] = {
+        ...b, 'version': (b['version'] as int) + 1,
+        if (what == 'fit') ...{'status': 'FITTED', 'fittedOn': body!['fittedOn'], 'fittedBy': 'Asha'},
+        if (what == 'broken') ...{'status': 'BROKEN', 'brokenNote': body!['note']},
+        if (what == 'label') ...{'labelCode': 'CCCCDDDD2222', 'labelPrinted': false},
+        if (what == 'photo') 'photo': {'fileId': 77, 'name': 'c0.jpg', 'uploadedAt': '2026-12-30T03:30:00Z'},
+      };
+    });
+  }
+
   late final MockClient client = MockClient((r) async {
     if (!online) throw http.ClientException('off');
     final path = r.url.path;
@@ -161,6 +265,8 @@ class FakeServer {
     }
     if (pinNeeded) return http.Response('', 401);
     if (path.contains('/attendance/') || path.contains('/smart/leave')) return _attend(r);
+    final hub = _hub(r);
+    if (hub != null) return hub;
     if (path.endsWith('/mine/carry')) return role == 'MAITRIN' ? json({'message': 'Not allowed'}, 403) : json(carry());
     if (path.endsWith('/check')) {
       final code = (jsonDecode(r.body) as Map)['label'] as String;

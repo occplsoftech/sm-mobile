@@ -20,7 +20,7 @@ const firstTab = 'today';
 class Services {
   Services(
       {required this.api, required this.db, required this.sync, required this.t, required this.place, required this.camera, required this.scanner, required this.selfie, required this.tiles,
-      required this.newId, required this.openLink, required this.receiptOut, required this.phoneName, required this.appVersion, DateTime Function()? now})
+      required this.newId, required this.openLink, required this.receiptOut, required this.labelsOut, required this.phoneName, required this.appVersion, DateTime Function()? now})
       : now = now ?? DateTime.now;
 
   final ApiClient api;
@@ -47,6 +47,9 @@ class Services {
 
   /// Sends or prints the picture of a receipt.
   final Future<void> Function(String name, Uint8List png, {required bool print}) receiptOut;
+
+  /// The same for the labels of dustbins, a picture each.
+  final Future<void> Function(String name, List<Uint8List> pngs, {required bool print}) labelsOut;
   final String phoneName, appVersion;
   final DateTime Function() now;
 

@@ -11,6 +11,7 @@ import 'bin_page.dart';
 import 'counts.dart';
 import 'deliver_page.dart';
 import 'entries_page.dart';
+import 'field_stock.dart';
 import 'frame.dart';
 import 'history_page.dart';
 import 'lists.dart';
@@ -136,6 +137,7 @@ class HomePage extends StatelessWidget {
               onTap: () => sync.hasTrips ? unawaited(open<void>(c, const HistoryPage())) : s.go('bins', 'done'))
           else NextCard(picture: sync.hasTrips ? 'assets/pack.png' : 'assets/bin_done.png', title: t(sync.hasTrips ? 'noTrips' : 'noWork'), lines: [if (next != null) t('nextTrip', dayText(next.day))]),
           if (sync.forgotten != null) Note(t('aForgot', dayText(sync.forgotten!)), Tone.watch, icon: Icons.history_toggle_off),
+          if (sync.hasTrips) ...hubLinks(c, s).take(s.api.person?.role == 'MAITRIN' ? 2 : 1),
           ...testNote(s),
         ]);
       });
@@ -192,6 +194,9 @@ class HomePage extends StatelessWidget {
           children: [
             if (trip != null && stop == null && !trip.loaded) ...[
               Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
+              FilledButton.icon(
+                  key: const Key('to-load'), icon: const Icon(Icons.inventory_2_outlined), label: Text(t('toLoad')),
+                  onPressed: () => unawaited(open<void>(c, const FieldStockPage()))),
               _update(s),
               UnableButton(trip),
             ] else if (trip != null && stop == null) ...[

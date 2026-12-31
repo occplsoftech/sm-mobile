@@ -58,7 +58,7 @@ void main() {
       var n = 0;
       s = Services(
           api: api, db: db, sync: Sync(api: api, db: db), t: Texts(lang), place: place, camera: FakeCamera(dir), scanner: FakeScanner().view, selfie: FakeSelfie().view,
-          tiles: tiles.view, phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => DateTime(2026, 12, 30, 9), receiptOut: (_, _, {required print}) async {},
+          tiles: tiles.view, phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => DateTime(2026, 12, 30, 9), labelsOut: (_, _, {required print}) async {}, receiptOut: (_, _, {required print}) async {},
           openLink: (u) async {
             links.add(u);
             return true;

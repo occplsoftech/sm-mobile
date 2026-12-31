@@ -44,7 +44,7 @@ class Bench {
       s = Services(
           api: api, db: db, sync: Sync(api: api, db: db, now: () => now), t: Texts(lang), place: place, camera: FakeCamera(dir), scanner: scanner.view, selfie: FakeSelfie(FakeCamera(dir)).view,
           tiles: FakeTiles().view, phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => now, openLink: (_) async => true,
-          receiptOut: (_, _, {required print}) async {});
+          receiptOut: (_, _, {required print}) async {}, labelsOut: (name, all, {required print}) async => papers.add((name, all.length, print)));
       await signIn(api);
       await s.sync.open();
       await s.sync.run();

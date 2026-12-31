@@ -46,7 +46,7 @@ void main() {
       s = Services(
           api: api, db: db, sync: Sync(api: api, db: db, now: () => DateTime(2026, 12, 30, 9)), t: Texts(lang), place: FakePlace(), camera: _NoCamera(), scanner: FakeScanner().view, selfie: FakeSelfie().view, tiles: FakeTiles().view,
           phoneName: 'Redmi', appVersion: '1', newId: () => 'x', now: () => DateTime(2026, 12, 30, 9),
-          receiptOut: (name, png, {required print}) async => receipts.add((name, png, print)),
+          labelsOut: (_, _, {required print}) async {}, receiptOut: (name, png, {required print}) async => receipts.add((name, png, print)),
           openLink: (u) async {
             links.add(u);
             return true;

@@ -49,7 +49,7 @@ void main() {
       final api = server.api();
       s = Services(
           api: api, db: db, sync: Sync(api: api, db: db, now: () => now), t: Texts(lang), place: place, camera: FakeCamera(dir), scanner: FakeScanner().view, selfie: selfie.view, tiles: FakeTiles().view,
-          phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => now, receiptOut: (_, _, {required print}) async {}, openLink: (_) async => true);
+          phoneName: 'Redmi', appVersion: '1', newId: () => 'key-${n++}', now: () => now, labelsOut: (_, _, {required print}) async {}, receiptOut: (_, _, {required print}) async {}, openLink: (_) async => true);
       await signIn(api);
       await s.sync.open();
       await s.sync.run();
