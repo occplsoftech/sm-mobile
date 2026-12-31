@@ -251,9 +251,9 @@ void main() {
 
   test('a draft keeps what was filled in and ends with its entry', () async {
     final who = api.person!.mobile, p = photo();
-    await db.saveDraft(who, Draft(stopId: 11, given: '72', left: '8', photos: {'photo': p}, taking: 'receipt'));
+    await db.saveDraft(who, Draft(stopId: 11, given: '72', fix: {'lat': 19.5}, photos: {'photo': p}, taking: 'receipt'));
     final d = (await db.draftTaking(who))!;
-    expect((d.stopId, d.given, d.left, d.photos['photo'], d.taking), (11, '72', '8', p, 'receipt'));
+    expect((d.stopId, d.given, d.fix!['lat'], d.photos['photo'], d.taking), (11, '72', 19.5, p, 'receipt'));
     expect(await db.photosInUse(), contains(p));
     await sync.add(deliver(11));
     expect(await db.draft(who, 11), isNull);

@@ -76,6 +76,3 @@ class Stop {
         _ => StopStatus.waiting,
       };
 }
-
-/// Girls get 16 pads a month; a school that still has that many needs none.
-const padsPerGirl = 16;

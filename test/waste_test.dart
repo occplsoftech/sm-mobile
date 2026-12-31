@@ -163,11 +163,15 @@ void main() {
       await d.execute('CREATE TABLE entry (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_key TEXT NOT NULL UNIQUE, mobile TEXT NOT NULL,'
           ' kind TEXT NOT NULL, trip_id INTEGER NOT NULL, stop_id INTEGER, school TEXT, body TEXT NOT NULL, photos TEXT NOT NULL,'
           ' made_at TEXT NOT NULL, state TEXT NOT NULL, error TEXT)');
+      await d.execute('CREATE TABLE draft (mobile TEXT NOT NULL, stop_id INTEGER NOT NULL, given TEXT NOT NULL, pads_left TEXT NOT NULL,'
+          ' photos TEXT NOT NULL, taking TEXT, PRIMARY KEY (mobile, stop_id))');
+      await d.insert('draft', {'mobile': 'x', 'stop_id': 11, 'given': '72', 'pads_left': '8', 'photos': '{}'});
       await d.insert('entry', missed(1).toRow());
     }));
     await old.close();
     final now = await LocalDb.open(path, factory: factory);
     expect(await now.entries(api.person!.mobile), hasLength(1));
+    expect((await now.draft('x', 11))!.given, '72');
     expect(await now.waste('x'), isNull);
     expect(await now.desk('x'), isNull);
     await now.close();

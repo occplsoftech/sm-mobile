@@ -68,7 +68,7 @@ class _FieldTabsState extends State<FieldTabs> {
     final draft = await s.db.draftTaking(who);
     if (draft == null) return _goOnWithBin(s, who);
     final photo = await s.camera.lost();
-    await s.db.saveDraft(who, Draft(stopId: draft.stopId, given: draft.given, left: draft.left,
+    await s.db.saveDraft(who, Draft(stopId: draft.stopId, given: draft.given, fix: draft.taking == 'photo' ? null : draft.fix,
         photos: {...draft.photos, draft.taking!: ?photo}));
     final trip = s.sync.trips?.all.where((t) => t.stop(draft.stopId) != null).firstOrNull;
     if (trip == null || !mounted || !s.sync.view(trip.stop(draft.stopId)!).open) return;

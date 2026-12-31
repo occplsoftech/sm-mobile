@@ -170,9 +170,7 @@ void main() {
   }
 
   /// Answers all of them and stands before the save button.
-  Future<void> giveAll(WidgetTester w, {String left = '0'}) async {
-    await write(w, 'left', left);
-    await tap(w, 'next');
+  Future<void> giveAll(WidgetTester w) async {
     await tap(w, 'next');
     await tap(w, 'take-photo');
     await tap(w, 'next');
@@ -225,8 +223,8 @@ void main() {
     await tap(w, 'directions');
     expect(links.map((u) => u.scheme), ['tel', 'https']);
     await tap(w, 'go');
-    await tap(w, 'none-left');
-    expect(find.text('Pads given now'), findsOneWidget);
+    expect(find.text('Pads given now'), findsOneWidget); // no question about the pads of last month
+    expect(find.textContaining('last month'), findsNothing);
     await tap(w, 'less');
     expect(find.text('9 packets'), findsOneWidget);
     await tap(w, 'more');
@@ -236,12 +234,12 @@ void main() {
     await tap(w, 'next');
     await tap(w, 'take-receipt');
     await tap(w, 'next');
-    expect(find.text('At the school, 22 m away'), findsOneWidget);
+    expect(find.text('Location saved. 22 m from the school.'), findsOneWidget);
     await tap(w, 'save');
     expect(server.forms.single, containsPair('givenPads', '80'));
     expect(server.forms.single, containsPair('leftPads', '0'));
     expect(server.forms.single, containsPair('mocked', 'false'));
-    expect(find.text('80 pads given, 0 were left'), findsOneWidget);
+    expect(find.text('80 pads given'), findsOneWidget);
     expect(find.text('Sent'), findsOneWidget);
     expect(find.text('School 12'), findsOneWidget);
     await tap(w, 'go-on');
@@ -270,7 +268,7 @@ void main() {
     await tap(w, 'trip-5');
     await tap(w, 'stop-11');
     expect(find.text('Not sent yet'), findsOneWidget);
-    expect(find.text('80 pads given, 0 were left'), findsOneWidget);
+    expect(find.text('80 pads given'), findsOneWidget);
     expect(find.byKey(const Key('give')), findsNothing);
     server.online = true;
     await w.runAsync(s.sync.run);
@@ -283,25 +281,21 @@ void main() {
     await begin(w);
     place.fix = null;
     await toGive(w);
-    await tap(w, 'next');
-    expect(find.text('Enter the pads that are left, or 0'), findsOneWidget);
-    await write(w, 'left', '3');
-    await tap(w, 'next');
     for (final (given, error) in [('81', 'Enter 0 to 80 pads'), ('79', 'Enter whole packets of 8'), ('0', 'Nothing was given')]) {
       await write(w, 'given', given);
       await tap(w, 'next');
       expect(find.textContaining(error), findsWidgets);
       expect(find.text('Pads given now'), findsOneWidget);
     }
-    await back(w);
-    await write(w, 'left', '80');
+    await write(w, 'given', '72');
     await tap(w, 'next');
-    await tap(w, 'next');
+    expect(find.text('Location is off. Turn it on.'), findsNothing); // not before the photo
     await tap(w, 'take-photo');
+    expect(find.text('Location is off. Turn it on.'), findsOneWidget);
     await tap(w, 'next');
-    // a school that has enough gets nothing, so there is no receipt
+    await tap(w, 'take-receipt');
+    await tap(w, 'next');
     expect(find.text('Is this right?'), findsOneWidget);
-    expect(find.text('Photo of the signed receipt'), findsNothing);
     expect(find.text('Location is off. Turn it on.'), findsOneWidget);
     await tap(w, 'save');
     expect(s.sync.entries, isEmpty);
@@ -309,19 +303,48 @@ void main() {
     await tap(w, 'find');
     expect(find.textContaining('1112 m from the school'), findsOneWidget);
     await tap(w, 'save');
-    expect(server.forms.single, containsPair('givenPads', '0'));
+    expect(server.forms.single, containsPair('givenPads', '72'));
+  });
+
+  testWidgets('the location is taken again with the photo, is shown, sent, and kept with the draft', (w) async {
+    await begin(w);
+    place.fix = Fix(lat: 19.2, lng: 72.88, accuracy: 12, at: DateTime(2026, 12, 30, 8)); // still on the road
+    await toGive(w);
+    await tap(w, 'next');
+    expect(find.textContaining('Location saved'), findsNothing);
+    place.fix = Fix(lat: 19.0702, lng: 72.88, accuracy: 9, at: DateTime(2026, 12, 30, 8, 59));
+    await tap(w, 'take-photo');
+    expect(find.text('Location saved. 22 m from the school.'), findsOneWidget);
+    // left and opened again elsewhere: the place of the photo counts
+    place.fix = Fix(lat: 19.3, lng: 72.88, accuracy: 12, at: DateTime(2026, 12, 30, 9));
+    await back(w);
+    await back(w);
+    await tap(w, 'go');
+    await tap(w, 'take-receipt');
+    await tap(w, 'next');
+    expect(find.text('Location saved. 22 m from the school.'), findsOneWidget);
+    await tap(w, 'save');
+    expect((server.forms.single['lat'], server.forms.single['accuracy']), ('19.0702', '9.0'));
+    expect(server.forms.single['locationAt'], DateTime(2026, 12, 30, 8, 59).toUtc().toIso8601String());
+  });
+
+  testWidgets('a photo without a new location keeps the one that was found before', (w) async {
+    await begin(w);
+    await toGive(w);
+    await tap(w, 'next');
+    place.fix = null;
+    await tap(w, 'take-photo');
+    expect(find.text('Location saved. 22 m from the school.'), findsOneWidget);
   });
 
   testWidgets('goes back question by question and keeps what was filled in when the page is left', (w) async {
     await begin(w);
     await toGive(w);
-    await write(w, 'left', '16');
-    await tap(w, 'next');
+    await write(w, 'given', '72');
     await tap(w, 'next');
     await tap(w, 'take-photo');
     await back(w);
     expect(find.text('Pads given now'), findsOneWidget);
-    await back(w);
     await back(w);
     expect(find.byKey(const Key('go')), findsOneWidget);
     await tap(w, 'go');
@@ -329,8 +352,7 @@ void main() {
     await back(w);
     expect(find.text('Take again'), findsOneWidget);
     await back(w);
-    await back(w);
-    expect(find.text('16'), findsOneWidget);
+    expect(find.text('72'), findsOneWidget);
   });
 
   testWidgets('goes on with the picture when Android ended the app at the camera', (w) async {
@@ -338,7 +360,7 @@ void main() {
     await w.runAsync(() async {
       camera.waiting = await camera.take();
       await signIn(s.api);
-      await db.saveDraft('9833300001', Draft(stopId: 11, given: '72', left: '8', taking: 'photo'));
+      await db.saveDraft('9833300001', Draft(stopId: 11, given: '72', taking: 'photo'));
       await s.sync.open();
       await s.sync.run();
     });
@@ -379,7 +401,8 @@ void main() {
   testWidgets('a refused entry is shown with its reason, is filled in again and corrected', (w) async {
     await begin(w);
     await toGive(w);
-    await giveAll(w, left: '8');
+    await tap(w, 'less');
+    await giveAll(w);
     server.refuseWith = 'Something the app does not know';
     await tap(w, 'save');
     expect(find.textContaining('Something the app does not know'), findsOneWidget);
@@ -388,8 +411,8 @@ void main() {
     await tap(w, 'go-on');
     expect(find.textContaining('Something the app does not know'), findsOneWidget);
     await tap(w, 'give');
-    expect(find.text('8'), findsOneWidget);
-    for (var i = 0; i < 4; i++) {
+    expect(find.text('72'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
       await tap(w, 'next');
     }
     await tap(w, 'save');
@@ -705,14 +728,11 @@ void main() {
       await begin(w, lang: lang, text: 2, size: const Size(320, 568));
       server.online = false;
       await toGive(w);
-      await tap(w, 'next');
       await tap(w, 'not-served');
       await tap(w, 'rOther');
       await tap(w, 'rRoad');
       await tap(w, 'go-on');
       await tap(w, 'go');
-      await write(w, 'left', '0');
-      await tap(w, 'next');
       await write(w, 'given', '79');
       await tap(w, 'next');
       await write(w, 'given', '72');

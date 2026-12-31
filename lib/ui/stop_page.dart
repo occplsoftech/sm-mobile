@@ -20,7 +20,7 @@ class StopPage extends StatelessWidget {
         if (trip == null || stop == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [Note(t('sNotYours'), Tone.watch)]));
         final view = s.sync.view(stop), out = s.sync.departed(trip), phone = stop.contactPhone;
         final mine = view.unsent?.kind == EntryKind.deliver ? view.unsent!.body : null;
-        final given = mine?['givenPads'] ?? stop.givenPads, left = mine?['leftPads'] ?? stop.leftPads;
+        final given = mine?['givenPads'] ?? stop.givenPads;
         final why = view.unsent?.kind == EntryKind.notServed ? view.unsent!.body['reason'] as String : stop.reason;
         return Scaffold(
             appBar: AppBar(title: Text('${stop.seq}. ${stop.name}')),
@@ -41,7 +41,7 @@ class StopPage extends StatelessWidget {
                         ].nonNulls) Text(line, style: const TextStyle(fontSize: 16)),
                       ]))),
               ...contactButtons(c, s, phone, stop.lat, stop.lng),
-              if (view.status == StopStatus.delivered && given != null) Note(t('givenLine', given, left), Tone.good, icon: Icons.check_circle_outline),
+              if (view.status == StopStatus.delivered && given != null) Note(t('givenLine', given), Tone.good, icon: Icons.check_circle_outline),
               if (why != null && view.status != StopStatus.delivered) Note(t.reason(why), Tone.watch),
               if (view.open) ...[
                 Card(
