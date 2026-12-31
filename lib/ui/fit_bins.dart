@@ -10,6 +10,7 @@ import 'from_server.dart';
 import 'label_paper.dart';
 import 'look.dart';
 import 'reasons.dart';
+import 'scan_page.dart' show ScanCorners;
 import 'services.dart';
 
 typedef _Json = Map<String, dynamic>;
@@ -327,10 +328,14 @@ class _CheckLabelPageState extends State<CheckLabelPage> {
           if (still) ...[
             AspectRatio(
                 aspectRatio: 1,
-                child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: ColoredBox(
-                        color: Colors.black, child: s.scanner(onCode: (text) => unawaited(_read(s, text)), onFailed: () => mounted ? setState(() => _failed = true) : null)))),
+                child: CustomPaint(
+                    foregroundPainter: const ScanCorners(),
+                    child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: ColoredBox(
+                                color: Colors.black, child: s.scanner(onCode: (text) => unawaited(_read(s, text)), onFailed: () => mounted ? setState(() => _failed = true) : null)))))),
             Text(t(_busy ? 'checking' : 'aim'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ],
           if (_failed) Note(t('noCamera'), Tone.bad, icon: Icons.no_photography_outlined),

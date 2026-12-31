@@ -162,7 +162,7 @@ class _ScanPageState extends State<ScanPage> {
                             child: AspectRatio(
                                 aspectRatio: 1,
                                 child: CustomPaint(
-                                    foregroundPainter: const _Corners(),
+                                    foregroundPainter: const ScanCorners(),
                                     child: Padding(
                                         padding: const EdgeInsets.all(12),
                                         child: ClipRRect(
@@ -215,8 +215,8 @@ class _ScanPageState extends State<ScanPage> {
 }
 
 /// The four yellow corners round the camera picture.
-class _Corners extends CustomPainter {
-  const _Corners();
+class ScanCorners extends CustomPainter {
+  const ScanCorners();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -233,5 +233,5 @@ class _Corners extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Corners old) => false;
+  bool shouldRepaint(ScanCorners old) => false;
 }

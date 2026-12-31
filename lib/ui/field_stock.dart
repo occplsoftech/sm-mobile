@@ -204,7 +204,7 @@ class _LoadPageState extends State<LoadPage> with FromServer, Sending {
               for (final i in _list(x['stops']))
                 ListLine(
                     lead: Dot(icon: Icons.school, back: i['skipped'] == null ? Look.blue : Look.orange, size: 42), title: i['name'] as String,
-                    lines: [i['skipped'] as String? ?? '${t('pads', num3(i['plannedPads'] as int))}, ${t('packets', num3(i['packets'] as int))}']),
+                    lines: [i['skipped'] != null ? t('skipped') : '${t('pads', num3(i['plannedPads'] as int))}, ${t('packets', num3(i['packets'] as int))}']),
             ]),
           ],
         ]);
