@@ -8,6 +8,7 @@ import '../api/waste.dart';
 import '../data/local_db.dart';
 import '../device/place.dart';
 import 'collect_page.dart';
+import 'come_first.dart';
 import 'done_page.dart';
 import 'look.dart';
 import 'safe_page.dart';
@@ -152,6 +153,7 @@ class _BinPageState extends State<BinPage> {
   Widget build(BuildContext context) => Live(builder: (c, s) {
         final t = s.t, job = _job, at = job?.place(widget.binId);
         if (job == null || at == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [Note(t('jobNotYours'), Tone.watch)]));
+        if (s.sync.mustCome) return const ComeFirstPage();
         if (!_ready) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
         final (question, answers, bottom) = switch (_step) {
           0 => (t('howManyBags'), _bagsStep(s), <Widget>[NextButton(_empty || _bags > 0 ? _next : null)]),

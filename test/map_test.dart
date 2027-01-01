@@ -201,7 +201,7 @@ void main() {
     expect(k('me'), findsOneWidget);
     place.moves.add(Fix(lat: 19.08, lng: 72.88, accuracy: 8, at: DateTime(2026, 12, 30)));
     await settle(w);
-    expect(find.text('Straight distance 1.1 km'), findsOneWidget);
+    expect(find.text('Straight distance 1.05 km'), findsOneWidget);
     for (final x in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
       w.binding.handleAppLifecycleStateChanged(x);
     }
@@ -291,8 +291,10 @@ void main() {
   test('writes distances shortly', () {
     final t = Texts(Lang.mr);
     expect(farText(t, 452), '450 मी');
-    expect(farText(t, 996), '1.0 किमी');
-    expect(farText(t, 1640), '1.6 किमी');
+    expect(farText(t, 996), '1.00 किमी');
+    expect(farText(t, 1640), '1.64 किमी');
+    expect(farText(Texts(Lang.en), 115760), '115.76 km');
+    expect(farText(t, 22, step: 1), '22 मी');
   });
 
   test('lines behind are those that lead to a finished school', () {

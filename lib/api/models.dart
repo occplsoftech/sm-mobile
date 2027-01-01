@@ -77,6 +77,8 @@ class Stop {
   String? get deliveryNo => json['deliveryNo'] as String?;
   int? get givenPads => json['givenPads'] as int?;
   DateTime? get deliveredAt => _at(json['deliveredAt']);
+  /// Where the handover photo was taken, in words; null when that is not known, and from an older server.
+  String? get photoAddress => json['photoAddress'] as String?;
   bool? get locationOk => json['locationOk'] as bool?;
 
   StopStatus get status => switch (json['status']) {

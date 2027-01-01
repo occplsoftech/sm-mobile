@@ -25,6 +25,20 @@ void main() {
     expect(t('schoolsDone', 2, 5), '5 में से 2 स्कूल पूरे');
   });
 
+  test('knows what the server says about a bin, in its old and new words', () {
+    final t = Texts(Lang.mr);
+    for (final bin in ['dustbin', 'sanitary bin']) {
+      for (final (told, key) in [
+        ('This $bin is already entered.', 'binEntered'), ("This label was cancelled. Use the $bin's new label.", 'cancelledLabel'),
+        ('Gloves and mask are needed before the first $bin.', 'safeFirst'), ('This $bin is already marked as fitted.', 'sAlreadyFitted'),
+      ]) {
+        expect(t.answer(told), texts[key]![1], reason: told);
+      }
+      expect(t.reason('The $bin is broken'), isNot(contains('broken')));
+      expect(t.problem('A $bin is broken. The lid is off'), '${texts['pBinBroken']![1]}. The lid is off');
+    }
+  });
+
   test('measures metres', () {
     expect(metres(19.07, 72.88, 19.07, 72.88), 0);
     expect(metres(19.07, 72.88, 19.071, 72.88), closeTo(111, 1));

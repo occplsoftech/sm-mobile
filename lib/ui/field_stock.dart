@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
+import 'come_first.dart';
 import 'counts.dart';
 import 'frame.dart';
 import 'from_server.dart';
@@ -26,7 +27,7 @@ class _FieldStockPageState extends State<FieldStockPage> with FromServer {
   String get address => '/api/smart/field/stock';
 
   Future<void> _open(Widget page) async {
-    await open<void>(context, page);
+    await open<void>(context, Services.of(context).sync.mustCome ? const ComeFirstPage() : page);
     if (mounted) unawaited(load());
   }
 

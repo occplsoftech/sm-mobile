@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../i18n/texts.dart';
+import 'come_first.dart';
 import 'frame.dart';
 import 'from_server.dart';
 import 'label_paper.dart';
@@ -120,7 +121,7 @@ class _SchoolBinsPageState extends State<SchoolBinsPage> with FromServer {
   String get address => '/api/smart/schools/${widget.udise}/bins';
 
   Future<void> _open(Widget page) async {
-    await open<void>(context, page);
+    await open<void>(context, Services.of(context).sync.mustCome ? const ComeFirstPage() : page);
     if (mounted) unawaited(load());
   }
 

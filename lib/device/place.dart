@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 /// Where the phone was, and within how many metres it is sure of that.
@@ -32,6 +33,9 @@ abstract class Place {
   /// The place again and again as the phone moves, after [find] was allowed to.
   Stream<Fix> follow();
 
+  /// That place in words, or null: without network the phone does not know it.
+  Future<String?> address(Fix fix);
+
   /// Opens the setting that helps against this problem.
   Future<void> openSettings(PlaceProblem p);
 }
@@ -62,6 +66,18 @@ class PhonePlace implements Place {
   @override
   Stream<Fix> follow() =>
       Geolocator.getPositionStream(locationSettings: AndroidSettings(accuracy: LocationAccuracy.high, distanceFilter: 10)).map(_fix);
+
+  static const _words = MethodChannel('smartmaitrin/address');
+
+  @override
+  Future<String?> address(Fix fix) async {
+    try {
+      final line = await _words.invokeMethod<String>('at', {'lat': fix.lat, 'lng': fix.lng}).timeout(const Duration(seconds: 20));
+      return line == null || line.trim().isEmpty ? null : line.trim();
+    } on Exception {
+      return null;
+    }
+  }
 
   static Fix _fix(Position p) =>
       Fix(lat: p.latitude, lng: p.longitude, accuracy: p.accuracy, at: p.timestamp, mocked: p.isMocked);

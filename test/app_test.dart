@@ -24,6 +24,10 @@ class FakePlace implements Place {
   Future<Fix> find() async => fix ?? (throw PlaceUnknown(problem));
   @override
   Future<void> openSettings(PlaceProblem p) async => opened = p;
+  String? words;
+  bool never = false;
+  @override
+  Future<String?> address(Fix fix) => never ? Completer<String?>().future : Future.value(words);
 }
 
 class FakeCamera implements Camera {
@@ -302,7 +306,7 @@ void main() {
     expect(s.sync.entries, isEmpty);
     place.fix = Fix(lat: 19.08, lng: 72.88, accuracy: 10, at: DateTime(2026));
     await tap(w, 'find');
-    expect(find.textContaining('1112 m from the school'), findsOneWidget);
+    expect(find.textContaining('1.11 km from the school'), findsOneWidget);
     await tap(w, 'save');
     expect(server.forms.single, containsPair('givenPads', '72'));
   });
@@ -327,6 +331,58 @@ void main() {
     await tap(w, 'save');
     expect((server.forms.single['lat'], server.forms.single['accuracy']), ('19.0702', '9.0'));
     expect(server.forms.single['locationAt'], DateTime(2026, 12, 30, 8, 59).toUtc().toIso8601String());
+  });
+
+  testWidgets('the place of the photo is told in words when the phone knows them, is kept with the draft and sent', (w) async {
+    await begin(w);
+    place.words = 'Station Road, Kurla, Mumbai 400070';
+    await toGive(w);
+    await tap(w, 'next');
+    expect(find.textContaining('Station Road'), findsNothing);
+    await tap(w, 'take-photo');
+    expect(find.text('Photo taken at: Station Road, Kurla, Mumbai 400070\nLocation saved. 22 m from the school.'), findsOneWidget);
+    place.words = null; // the network is gone when the page is opened again
+    await back(w);
+    await back(w);
+    await tap(w, 'go');
+    await tap(w, 'take-receipt');
+    await tap(w, 'next');
+    expect(find.textContaining('Station Road'), findsOneWidget);
+    await tap(w, 'save');
+    expect(server.forms.single['address'], 'Station Road, Kurla, Mumbai 400070');
+  });
+
+  testWidgets('an address that never comes holds up nothing, and one that is too long is cut', (w) async {
+    await begin(w);
+    place.never = true;
+    await toGive(w);
+    await giveAll(w);
+    expect(find.text('Location saved. 22 m from the school.'), findsOneWidget);
+    await tap(w, 'save');
+    expect(server.forms.single.containsKey('address'), isFalse);
+    place
+      ..never = false
+      ..words = 'x' * 400;
+    await tap(w, 'go-on');
+    await tap(w, 'go');
+    await giveAll(w);
+    await tap(w, 'save');
+    expect(server.forms.last['address'], hasLength(300));
+  });
+
+  testWidgets('a photo taken elsewhere gets the address of its own place', (w) async {
+    await begin(w);
+    place.words = 'First Road';
+    await toGive(w);
+    await tap(w, 'next');
+    await tap(w, 'take-photo');
+    expect(find.textContaining('First Road'), findsOneWidget);
+    place
+      ..words = null
+      ..fix = Fix(lat: 20.1108, lng: 72.88, accuracy: 9, at: DateTime(2026, 12, 30, 9));
+    await tap(w, 'take-photo');
+    expect(find.textContaining('First Road'), findsNothing);
+    expect(find.textContaining('115.73 km from the school'), findsOneWidget);
   });
 
   testWidgets('a photo without a new location keeps the one that was found before', (w) async {
@@ -499,8 +555,8 @@ void main() {
     server.loaded = false;
     await w.runAsync(s.sync.run);
     await settle(w);
-    expect(find.text('Scan dustbin'), findsOneWidget);
-    expect(find.text('2 dustbins'), findsOneWidget);
+    expect(find.text('Scan sanitary bin'), findsOneWidget);
+    expect(find.text('2 sanitary bins'), findsOneWidget);
   });
 
   // ---- waste
@@ -515,8 +571,8 @@ void main() {
     expect(find.text('Hello, Cleaner'), findsOneWidget);
     expect(find.text('School 11'), findsOneWidget);
     await tap(w, 'nav-bins');
-    expect(find.text('Dustbins: 2'), findsOneWidget);
-    expect(find.text('0 of 2 dustbins done'), findsOneWidget);
+    expect(find.text('Sanitary Bins: 2'), findsOneWidget);
+    expect(find.text('0 of 2 sanitary bins done'), findsOneWidget);
     expect(find.byKey(const Key('nav-schools')), findsNothing);
     expect(find.textContaining('No network'), findsNothing);
   });
@@ -536,7 +592,7 @@ void main() {
     server.online = false;
     await tap(w, 'go');
     await read(w, labelText(codes[21]!));
-    expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
+    expect(find.text('Sanitary Bin 1, Washroom 1'), findsOneWidget);
     await tap(w, 'next'); // nothing was chosen
     expect(find.text('How many bags?'), findsOneWidget);
     await tap(w, 'bags-6');
@@ -556,7 +612,7 @@ void main() {
     await tap(w, 'go-on'); // the next dustbin: the camera again
     expect(find.text('2 bags, 1.25 kg'), findsOneWidget);
     await read(w, labelText(codes[21]!));
-    expect(find.text('This dustbin is already entered.'), findsOneWidget);
+    expect(find.text('This sanitary bin is already entered.'), findsOneWidget);
     await read(w, labelText(codes[22]!));
     await tap(w, 'noWaste');
     await tap(w, 'next');
@@ -579,9 +635,9 @@ void main() {
     await begin(w, role: 'CLEANER');
     await tap(w, 'go');
     await read(w, 'https://example.org');
-    expect(find.text('This is not the code of a dustbin.'), findsOneWidget);
+    expect(find.text('This is not the code of a sanitary bin.'), findsOneWidget);
     await read(w, labelText('ZZZZZZZZZZZZ'));
-    expect(find.textContaining('not the code of a dustbin of this school'), findsOneWidget);
+    expect(find.textContaining('not the code of a sanitary bin of this school'), findsOneWidget);
     server.online = false;
     await read(w, labelText('YYYYYYYYYYYY'));
     expect(find.textContaining('The phone does not know this code'), findsOneWidget);
@@ -590,7 +646,7 @@ void main() {
     expect(find.textContaining('The camera cannot be used'), findsOneWidget);
     await write(w, 'code', 'aaaa bbbb 3333');
     await tap(w, 'code-next');
-    expect(find.text('Dustbin 2, Washroom 2'), findsOneWidget);
+    expect(find.text('Sanitary Bin 2, Washroom 2'), findsOneWidget);
   });
 
   testWidgets('a label that is newer than the list of the phone is found with network', (w) async {
@@ -600,7 +656,7 @@ void main() {
     await settle(w);
     await tap(w, 'go');
     await read(w, labelText(codes[21]!));
-    expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
+    expect(find.text('Sanitary Bin 1, Washroom 1'), findsOneWidget);
   });
 
   testWidgets('bags need a photo and a weight that can be', (w) async {
@@ -665,7 +721,7 @@ void main() {
       await s.sync.run();
     });
     await settle(w);
-    expect(find.text('Dustbin 1, Washroom 1'), findsOneWidget);
+    expect(find.text('Sanitary Bin 1, Washroom 1'), findsOneWidget);
     expect(find.text('Take again'), findsOneWidget);
     await tap(w, 'next');
     await tap(w, 'next');
@@ -681,13 +737,13 @@ void main() {
     await tap(w, 'noWaste');
     await tap(w, 'next');
     await tap(w, 'save');
-    expect(find.textContaining('This dustbin is already entered.'), findsOneWidget);
+    expect(find.textContaining('This sanitary bin is already entered.'), findsOneWidget);
     await tap(w, 'go-on');
     await w.ensureVisible(find.text('Saved entries').first);
     await w.tap(find.text('Saved entries').first);
     await settle(w);
-    expect(find.text('No waste in the dustbin'), findsOneWidget);
-    expect(find.text('School 11, Dustbin 1'), findsOneWidget);
+    expect(find.text('No waste in the sanitary bin'), findsOneWidget);
+    expect(find.text('School 11, Sanitary Bin 1'), findsOneWidget);
     await tap(w, 'remove-${s.sync.entries.single.id}');
     await tap(w, 'remove-yes');
     expect(s.sync.entries, isEmpty);

@@ -79,6 +79,26 @@ void main() {
   });
 
   group('the end of the day', () {
+    for (final (role, out) in [('MAITRIN', false), ('DRIVER', false), ('MAITRIN', true), ('DRIVER', true)]) {
+      testWidgets('a $role sees the button on the first page while work is left, trip under way: $out', (w) async {
+        final b = Bench(w);
+        await b.begin(role, set: (f) => f
+          ..attends = true
+          ..departed = out);
+        b.has('end', false); // the day has not begun
+        await come(b);
+        b.has('end');
+        await b.tap('end');
+        b.sees('School 11');
+        expect(w.widget<FilledButton>(b.k('end-yes')).onPressed, isNull);
+        await b.tap('why-all');
+        await b.tap('rTime');
+        await b.tap('end-yes');
+        expect([for (final x in b.server.stops.values) (x['status'], x['reason'])], [('NOT_SERVED', 'No time left today'), ('NOT_SERVED', 'No time left today')]);
+        expect(b.server.presses.last.$1, 'out');
+      });
+    }
+
     testWidgets('wants a reason for every school that is left, and saves them before the end, also without network', (w) async {
       final b = Bench(w);
       await b.begin('MAITRIN', set: (f) => f.attends = true);
@@ -113,7 +133,7 @@ void main() {
       await come(b);
       await b.tap('nav-attend');
       await b.tap('end');
-      b.sees('Dustbin 1');
+      b.sees('Sanitary Bin 1');
       await b.back();
       expect(b.server.presses, hasLength(1));
       await b.tap('end');

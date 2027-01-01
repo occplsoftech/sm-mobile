@@ -24,6 +24,8 @@ class FakeOffice {
     'vehicleRegNo': 'MH00DM0001', 'driverName': 'Ganesh Patil', 'staffName': 'Sunita Shinde',
   };
   Map<String, dynamic>? nextDelivery;
+  bool? canPropose = true;
+  Map<String, dynamic>? approved = {'girls': {'8': 30, '9': 28}, 'total': 58, 'note': null}, pending, lastRejected;
   List<Map<String, dynamic>> deliveries = [];
   List<Map<String, dynamic>> problems = [];
   Map<String, dynamic>? wasteWaiting = {
@@ -42,7 +44,7 @@ class FakeOffice {
 
   Map<String, dynamic> _school() => {
         'udise': '27960000010', 'name': 'Rajmata High School', 'hubName': 'Test Hub', 'nextDelivery': nextDelivery, 'arriving': arriving,
-        'deliveries': deliveries, 'problems': problems,
+        'deliveries': deliveries, 'problems': problems, 'classes': [8, 9], 'canPropose': canPropose, 'approved': approved, 'pending': pending, 'lastRejected': lastRejected,
         'bins': [{'binNo': 1, 'washroom': 'Ground floor', 'status': 'FITTED'}],
       };
 
@@ -195,6 +197,10 @@ class FakeOffice {
       final id = int.parse(path.split('/')[5]), pads = body['pads'] as int;
       deliveries = [for (final d in deliveries) d['id'] == id ? {...d, 'confirmedPads': pads, 'status': pads == d['givenPads'] ? 'CONFIRMED' : 'DIFFERENCE'} : d];
       return json(deliveries.firstWhere((d) => d['id'] == id));
+    }
+    if (path.endsWith('/my-school/counts')) {
+      pending = {'girls': body['girls'], 'total': 0, 'note': null};
+      return json(pending, 201);
     }
     if (path.endsWith('/my-school/problems')) {
       problems = [{'id': 1, 'details': body['details'], 'reportedAt': '2026-12-30T04:00:00Z', 'status': 'OPEN', 'closingNote': null}, ...problems];

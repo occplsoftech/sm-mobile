@@ -18,8 +18,27 @@ class SchoolDesk {
   int padsOfMonth(String day) => deliveries.where((d) => d.day.startsWith(day.substring(0, 7))).fold(0, (n, d) => n + (d.confirmed ?? d.pads));
   int get receipts => deliveries.where((d) => !d.waiting && d.pads > 0).length;
   int get openReports => reports.where((r) => r.open).length;
+  /// The classes of the school, and whether this person may send new numbers of girls.
+  late final List<int> classes = [for (final c in _school['classes'] as List? ?? const []) c as int];
+  bool get mayCount => _school['canPropose'] == true;
+
+  /// The numbers that count now, those that wait for approval, and the last ones when they were refused.
+  late final Girls? girls = _girls('approved'), girlsWaiting = _girls('pending'), girlsRefused = _girls('lastRejected');
+  Girls? _girls(String name) => _school[name] == null ? null : Girls(_school[name] as Map<String, dynamic>);
+
   late final WasteVisit? waiting = _waste['waiting'] == null ? null : WasteVisit(_waste['waiting'] as Map<String, dynamic>);
   late final List<WasteVisit> done = [for (final d in _waste['done'] as List? ?? const []) WasteVisit(d as Map<String, dynamic>)];
+}
+
+/// A number of girls for each class.
+class Girls {
+  Girls(this._j);
+  final Map<String, dynamic> _j;
+  late final Map<int, int> of = {
+    for (final c in ((_j['girls'] as Map).keys.cast<String>().map(int.parse).toList()..sort())) c: (_j['girls'] as Map)['$c'] as int,
+  };
+  int get total => of.values.fold(0, (a, b) => a + b);
+  String? get note => _j['note'] as String?;
 }
 
 class Arriving {

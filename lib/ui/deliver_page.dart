@@ -7,15 +7,21 @@ import 'package:flutter/services.dart';
 import '../api/models.dart';
 import '../data/local_db.dart';
 import '../device/place.dart';
+import '../i18n/texts.dart';
+import 'come_first.dart';
 import 'done_page.dart';
 import 'frame.dart';
 import 'look.dart';
+import 'map_points.dart' show farText;
 import 'services.dart';
 import 'step_page.dart';
 import 'stop_page.dart';
 
 /// The usual boundary of a school. The server knows the real one and decides.
 const _near = 100, _mostAccuracy = 200;
+
+/// The server keeps no longer address.
+const _mostAddress = 300;
 
 class DeliverPage extends StatefulWidget {
   const DeliverPage({super.key, required this.tripId, required this.stopId, this.at});
@@ -32,6 +38,9 @@ class _DeliverPageState extends State<DeliverPage> {
   final _given = TextEditingController();
   Map<String, String> _photos = {};
   Fix? _fix;
+
+  /// [_fix] in words; null while, and as long as, the phone does not know it.
+  String? _address;
 
   /// The search that counts; an older one that ends later does not.
   Future<void>? _search;
@@ -69,7 +78,7 @@ class _DeliverPageState extends State<DeliverPage> {
       if (draft != null) {
         _given.text = draft.given;
         _photos = {...draft.photos}..removeWhere((_, p) => !File(p).existsSync());
-        if (draft.fix != null && _photos.containsKey('photo')) _keepFix(Fix.of(draft.fix!));
+        if (draft.fix != null && _photos.containsKey('photo')) _keepFix(Fix.of(draft.fix!), draft.fix!['address'] as String?);
       } else if (refused != null && refused.kind == EntryKind.deliver) {
         _given.text = '${refused.body['givenPads']}';
         _photos = {...refused.photos};
@@ -84,14 +93,26 @@ class _DeliverPageState extends State<DeliverPage> {
   }
 
   Future<void> _keepDraft({String? taking}) =>
-      s.db.saveDraft(_who, Draft(stopId: widget.stopId, given: _given.text, photos: _photos, taking: taking, fix: _photos.containsKey('photo') ? _fix?.toJson() : null));
+      s.db.saveDraft(_who, Draft(stopId: widget.stopId, given: _given.text, photos: _photos, taking: taking, fix: _photos.containsKey('photo') && _fix != null ? {..._fix!.toJson(), 'address': _address} : null));
 
   /// This place counts, whatever is still being looked for.
-  void _keepFix(Fix fix) {
+  void _keepFix(Fix fix, String? address) {
     _search = null;
     _finding = false;
     _problem = null;
     _fix = fix;
+    _address = address;
+    if (address == null) unawaited(_say());
+  }
+
+  /// Finds the words for the place. Nothing waits for them.
+  Future<void> _say() async {
+    final fix = _fix;
+    if (fix == null) return;
+    final found = await s.place.address(fix);
+    if (!mounted || found == null || fix != _fix) return;
+    setState(() => _address = found.characters.take(_mostAddress).toString());
+    if (_photos.containsKey('photo')) await _keepDraft();
   }
 
   Future<void> _look() => _search = _find();
@@ -113,9 +134,13 @@ class _DeliverPageState extends State<DeliverPage> {
     if (!mounted || mine != _search) return;
     setState(() {
       _finding = false;
-      _fix = fix ?? _fix;
+      if (fix != null) {
+        _fix = fix;
+        _address = null;
+      }
       _problem = _fix == null ? problem : null;
     });
+    if (fix != null) unawaited(_say());
     if (_photos.containsKey('photo')) await _keepDraft();
   }
 
@@ -165,6 +190,7 @@ class _DeliverPageState extends State<DeliverPage> {
   void _next() {
     if (!_answered(_step)) return setState(() => _checked = true);
     FocusScope.of(context).unfocus();
+    if (_address == null && _step != 'given') unawaited(_say()); // the network may be back
     _go(_steps[_steps.indexOf(_step) + 1]);
   }
 
@@ -191,7 +217,7 @@ class _DeliverPageState extends State<DeliverPage> {
         photos: {'photo': _photos['photo']!, if (_needsReceipt) 'receipt': _photos['receipt']!},
         body: {
           'givenPads': _number(_given), 'leftPads': 0, 'tripVersion': trip.version, 'plannedPads': stop.pads,
-          'lat': fix.lat, 'lng': fix.lng, 'accuracy': fix.accuracy, 'mocked': fix.mocked,
+          'lat': fix.lat, 'lng': fix.lng, 'accuracy': fix.accuracy, 'mocked': fix.mocked, 'address': _address,
           'locationAt': fix.at.toUtc().toIso8601String(), 'takenAt': s.now().toUtc().toIso8601String(),
         });
     await s.sync.add(entry, instead: refused?.id);
@@ -209,6 +235,7 @@ class _DeliverPageState extends State<DeliverPage> {
   Widget build(BuildContext context) => Live(builder: (c, s) {
         final t = s.t, trip = _trip, stop = _stop;
         if (trip == null || stop == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [Note(t('sNotYours'), Tone.watch)]));
+        if (s.sync.mustCome) return const ComeFirstPage();
         if (!_ready) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
         final number = TextField(
             key: const Key('given'), controller: _given, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -238,13 +265,13 @@ class _DeliverPageState extends State<DeliverPage> {
               Text([t('padsGivenHelp', stop.pads, per), ?cartonsText(t, stop.cartons)].join('\n'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Look.quiet)),
               ?notGiven,
             ], <Widget>[NextButton(_next)]),
-          'photo' => (t('photoHandover'), <Widget>[photo('photo', t('photoHandover')), if (_photos.containsKey('photo')) _placeNote(t.call, stop)], photoButtons(c, 'photo', _photos['photo'], () => _take('photo'), _next)),
+          'photo' => (t('photoHandover'), <Widget>[photo('photo', t('photoHandover')), if (_photos.containsKey('photo')) _placeNote(t, stop)], photoButtons(c, 'photo', _photos['photo'], () => _take('photo'), _next)),
           'receipt' => (t('photoReceipt'), <Widget>[photo('receipt', t('photoReceipt'))], photoButtons(c, 'receipt', _photos['receipt'], () => _take('receipt'), _next)),
           _ => (t('isRight'), <Widget>[
               Answer(t('padsGiven'), '${t('pads', given)}, ${t('packets', given ~/ per)}', () => _go('given')),
               Answer(t('photoHandover'), '', () => _go('photo'), photo: _photos['photo']),
               if (_needsReceipt) Answer(t('photoReceipt'), '', () => _go('receipt'), photo: _photos['receipt']),
-              _placeNote(t.call, stop),
+              _placeNote(t, stop),
             ], <Widget>[
               if (_saving) const LinearProgressIndicator(),
               FilledButton.icon(
@@ -258,14 +285,15 @@ class _DeliverPageState extends State<DeliverPage> {
             onBack: () => _saving ? null : _go(steps[at - 1]));
       });
 
-  Widget _placeNote(String Function(String, [Object?, Object?]) t, Stop stop) {
+  Widget _placeNote(Texts t, Stop stop) {
     final fix = _fix;
     if (_finding) return Note(t('finding'), Tone.plain, icon: Icons.my_location);
     if (fix != null) {
-      if (stop.lat == null || stop.lng == null) return Note(t('placeSaved'), Tone.good, icon: Icons.place_outlined);
-      final m = metres(fix.lat, fix.lng, stop.lat!, stop.lng!).round();
+      String words(String told) => _address == null ? told : '${t('photoAt', _address)}\n$told';
+      if (stop.lat == null || stop.lng == null) return Note(words(t('placeSaved')), Tone.good, icon: Icons.place_outlined);
+      final m = metres(fix.lat, fix.lng, stop.lat!, stop.lng!);
       final near = m <= _near + fix.accuracy.clamp(0, _mostAccuracy);
-      return Note(t(near ? 'atSchool' : 'farFromSchool', m), near ? Tone.good : Tone.watch,
+      return Note(words(t(near ? 'atSchool' : 'farFromSchool', farText(t, m, step: 1))), near ? Tone.good : Tone.watch,
           icon: Icons.place_outlined, action: near ? null : t('tryAgain'), onAction: _look);
     }
     final p = _problem!, set = p == PlaceProblem.off || p == PlaceProblem.deniedForever;

@@ -94,7 +94,7 @@ void main() {
       shows('count-done', '2', 'Schools done');
       shows('count-left', '3', 'Schools left');
       shows('count-pads', '240', 'Pads left');
-      shows('count-bins', '2', 'Dustbins to take');
+      shows('count-bins', '2', 'Sanitary Bins to take');
       await deliverOffline(w, 12); // counted at once, before it is sent
       shows('count-done', '3', 'Schools done');
       shows('count-left', '2', 'Schools left');
@@ -151,7 +151,7 @@ void main() {
       server.stops.updateAll((_, v) => {...v, 'status': 'DELIVERED'});
       await w.runAsync(s.sync.run);
       await settle(w);
-      expect(find.text('0 of 1 done'), findsOneWidget); // now the dustbins
+      expect(find.text('0 of 1 done'), findsOneWidget); // now the sanitary bins
     });
   });
 
@@ -177,14 +177,14 @@ void main() {
   group('cleaner', () {
     testWidgets('sees dustbins done and left, bags and kilo', (w) async {
       await begin(w, 'CLEANER', set: (f) => f.bins[21] = {'result': 'COLLECTED', 'bags': 3, 'grams': 4200});
-      shows('count-done', '1', 'Dustbins done');
-      shows('count-left', '1', 'Dustbins left');
+      shows('count-done', '1', 'Sanitary Bins done');
+      shows('count-left', '1', 'Sanitary Bins left');
       shows('count-bags', '3', 'Bags taken');
       shows('count-kg', '4.2', 'Kilo taken');
       server.online = false;
       await w.runAsync(() => s.sync.add(Entry(key: 'b', mobile: '9833300001', kind: EntryKind.bin, tripId: 7, stopId: 22, madeAt: now, body: {'result': 'COLLECTED', 'bags': 2, 'grams': 800})));
       await settle(w);
-      shows('count-left', '0', 'Dustbins left');
+      shows('count-left', '0', 'Sanitary Bins left');
       shows('count-bags', '5', 'Bags taken');
       shows('count-kg', '5', 'Kilo taken');
     });
@@ -248,7 +248,7 @@ void main() {
         ..problems = [{'id': 1, 'details': 'x', 'reportedAt': '2026-12-30T04:00:00Z', 'status': 'OPEN', 'closingNote': null}, {'id': 2, 'details': 'y', 'reportedAt': '2026-12-20T04:00:00Z', 'status': 'CLOSED', 'closingNote': 'ok'}]
         ..wasteWaiting = {...o.wasteWaiting!, 'bins': 3, 'answered': 1});
       shows('count-pads', '6,424', 'Pads this month'); // 3,424 just given and 3,000 confirmed
-      shows('count-bins', '2', 'Dustbins left');
+      shows('count-bins', '2', 'Sanitary Bins left');
       shows('count-receipts', '2', 'Receipts');
       shows('count-problems', '1', 'Problems open');
       await tap(w, 'count-receipts');

@@ -82,7 +82,7 @@ void main() {
     b.server.refuseWith = 'This dustbin is already marked as fitted.';
     b.server.refuseStatus = 409;
     await b.tap('fit');
-    b.sees('This dustbin is already marked as fitted.');
+    b.sees('This sanitary bin is already marked as fitted.');
   });
 
   testWidgets('the labels are shown, printed and sent, one picture each', (w) async {
@@ -107,14 +107,14 @@ void main() {
     b.has('camera');
     await b.read(labelText('AAAABBBB2222'));
     b.sees('School 11');
-    b.sees('Dustbin 1');
+    b.sees('Sanitary Bin 1');
     b.has('camera', false);
     await b.tap('scan-next');
     await b.read(labelText('AAAABBBB9999'));
     b.sees('cancelled');
     await b.tap('scan-next');
     await b.read('hello');
-    b.sees('not the label of a dustbin of your hub');
+    b.sees('not the label of a sanitary bin of your hub');
   });
 
   testWidgets('a camera that is not allowed is told', (w) async {

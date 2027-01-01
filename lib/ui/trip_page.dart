@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../data/local_db.dart';
 import '../data/sync.dart';
+import 'come_first.dart';
 import 'counts.dart';
 import 'frame.dart';
 import 'lists.dart';
@@ -20,7 +21,7 @@ class TripPage extends StatelessWidget {
   Widget build(BuildContext context) => Live(builder: (c, s) {
         final t = s.t, trip = s.sync.trips?.trip(tripId);
         if (trip == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [Note(t('sNotYours'), Tone.watch)]));
-        final left = trip.stops.where((x) => s.sync.view(x).status == StopStatus.waiting).length, out = s.sync.departed(trip);
+        final left = trip.stops.where((x) => s.sync.view(x).status == StopStatus.waiting).length, out = s.sync.departed(trip), must = s.sync.mustCome, due = trip.day.compareTo(isoDay(s.now())) <= 0;
         return Scaffold(
             appBar: AppBar(title: Text(dayText(trip.day))),
             body: RefreshIndicator(
@@ -41,11 +42,12 @@ class TripPage extends StatelessWidget {
                           ]))),
                   if (s.sync.notDone(trip) case final why?) Note(t('tripNotDone', t.reason(why)), Tone.watch, icon: Icons.block)
                   else if (!trip.loaded) Note(t('notLoaded'), Tone.watch, icon: Icons.inventory_2_outlined),
-                  if (trip.loaded && !out && left > 0)
+                  if (must && left > 0 && due) const ComeFirst(),
+                  if (!must && trip.loaded && !out && left > 0)
                     FilledButton.icon(
                         key: const Key('start'), icon: const Icon(Icons.play_arrow), label: Text(t('startTrip')),
                         onPressed: () => startTrip(s, trip)),
-                  if (!out && left > 0 && trip.day.compareTo(isoDay(s.now())) <= 0) UnableButton(trip),
+                  if (!must && !out && left > 0 && due) UnableButton(trip),
                   if (out && left > 0) Tag(t('started'), Tone.good),
                   if (trip.loaded && left == 0) Note(t('allDone'), Tone.good, icon: Icons.check_circle_outline),
                   mapButton(c, s, trip),

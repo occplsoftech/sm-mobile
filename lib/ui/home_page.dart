@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../api/waste.dart' show kgText;
 import '../data/local_db.dart';
+import '../data/sync.dart' show Sync;
 import 'attend_home.dart';
 import 'attend_page.dart';
 import 'bin_page.dart';
@@ -53,7 +54,7 @@ class FieldTabs extends StatefulWidget {
 class _FieldTabsState extends State<FieldTabs> {
   bool _looked = false;
 
-  /// The person went on to the work without marking attendance: that is never in the way.
+  /// A cleaner went on to the work without marking attendance. Drivers and Maitrins cannot, see [Sync.mustCome].
   bool _first = true;
 
   @override
@@ -116,15 +117,16 @@ class HomePage extends StatelessWidget {
         final next = !sync.hasTrips ? null : sync.trips?.all.where((x) => x.day.compareTo(today) > 0).firstOrNull;
         final empty = (!sync.hasTrips || sync.trips == null) && (!sync.hasWaste || sync.waste == null);
         final any = daySchools(sync, today).isNotEmpty || (sync.waste?.jobs ?? const []).isNotEmpty;
-        final day = sync.workDay(), came = day != null && (day.start != null || day.end != null), ask = day != null && !came && !day.absent;
-        final aside = ask && first && now != null && (now.trip == null || !sync.departed(now.trip!));
+        final day = sync.workDay(), came = day != null && (day.start != null || day.end != null), ask = day != null && !came && !day.absent, must = sync.mustCome;
+        final aside = now != null && (must || ask && first && (now.trip == null || !sync.departed(now.trip!)));
         return WorkPage(over: hello(s), title: s.api.person?.name ?? '', children: [
           const SendingState(),
           if (ask) AttendAsk(day, small: now != null && !aside),
+          if (ask && must && now != null) Note(t('comeFirst'), Tone.watch, icon: Icons.info_outline),
           if (day != null && day.absent) Note(t('aAbsent'), Tone.bad, icon: Icons.event_busy_outlined),
           if (!empty) Counts(_counts(c, s, today)),
           if (came && now == null && day.end == null) EndButton(day, big: true),
-          if (aside) _later(s, now)
+          if (aside) _later(s, now, must ? null : onGoOn)
           else if (now != null) ..._next(c, s, now, today)
           else if (ask && any) const SizedBox.shrink()
           else if (empty && sync.busy) const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()))
@@ -136,6 +138,7 @@ class HomePage extends StatelessWidget {
               line: [t('seeDone'), if (next != null) t('nextTrip', dayText(next.day))].join('\n'),
               onTap: () => sync.hasTrips ? unawaited(open<void>(c, const HistoryPage())) : s.go('bins', 'done'))
           else NextCard(picture: sync.hasTrips ? 'assets/pack.png' : 'assets/bin_done.png', title: t(sync.hasTrips ? 'noTrips' : 'noWork'), lines: [if (next != null) t('nextTrip', dayText(next.day))]),
+          if (came && now != null && day.end == null) EndButton(day, big: false),
           if (sync.forgotten != null) Note(t('aForgot', dayText(sync.forgotten!)), Tone.watch, icon: Icons.history_toggle_off),
           if (sync.hasTrips) ...hubLinks(c, s).take(s.api.person?.role == 'MAITRIN' ? 2 : 1),
           ...testNote(s),
@@ -167,10 +170,10 @@ class HomePage extends StatelessWidget {
       key: const Key('update'), onPressed: s.sync.busy ? null : s.sync.run, icon: const Icon(Icons.refresh), label: Text(s.t('update')));
 
   /// The next work in one card, while the first question is whether the person has come.
-  Widget _later(Services s, Work w) {
+  Widget _later(Services s, Work w, VoidCallback? onTap) {
     final t = s.t, trip = w.trip, n = trip?.stops.where((x) => x.status != StopStatus.skipped).length ?? 0, bins = w.job == null ? 0 : s.sync.bins(w.job!).length;
     return NextCard(
-        key: const Key('work'), onTap: onGoOn, picture: trip == null ? 'assets/bin_todo.png' : 'assets/pack.png',
+        key: const Key('work'), onTap: onTap, picture: trip == null ? 'assets/bin_todo.png' : 'assets/pack.png',
         over: t(trip == null ? 'nextWork' : 'todaysTrip'),
         title: trip == null ? w.job!.school : '${n == 1 ? t('oneSchool') : t('schools', n)}, ${t('pads', num3(trip.totalPads))}',
         lines: [trip == null ? binsText(t, bins) : [trip.vehicle ?? t('noVehicle'), ?trip.driver].join(', ')]);
