@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../data/local_db.dart';
 import '../i18n/texts.dart';
+import 'come_first.dart';
 import 'deliver_page.dart';
 import 'frame.dart';
 import 'home_page.dart';
@@ -22,7 +23,7 @@ class StopPage extends StatelessWidget {
         final view = s.sync.view(stop), out = s.sync.departed(trip), phone = stop.contactPhone;
         final mine = view.unsent?.kind == EntryKind.deliver ? view.unsent!.body : null;
         final given = mine?['givenPads'] ?? stop.givenPads;
-        final why = view.reason;
+        final why = view.reason, photoAt = mine == null ? stop.photoAddress : mine['address'];
         return Scaffold(
             appBar: AppBar(title: Text('${stop.seq}. ${stop.name}')),
             body: Sheet(children: [
@@ -43,6 +44,7 @@ class StopPage extends StatelessWidget {
                       ]))),
               ...contactButtons(c, s, phone, stop.lat, stop.lng),
               if (view.status == StopStatus.delivered && given != null) Note(t('givenLine', given), Tone.good, icon: Icons.check_circle_outline),
+              if (view.status == StopStatus.delivered && photoAt != null) Note(t('photoAt', photoAt), Tone.plain, icon: Icons.place_outlined),
               if (why != null && view.status != StopStatus.delivered) Note(t.reason(why), Tone.watch),
               if (view.open) ...[
                 Card(
@@ -54,6 +56,7 @@ class StopPage extends StatelessWidget {
                           Text([t('packets', stop.packets), ?cartonsText(t, stop.cartons)].join(', '), style: const TextStyle(fontSize: 17)),
                         ]))),
                 if (!trip.loaded) Note(t('notLoaded'), Tone.watch)
+                else if (s.sync.mustCome) const ComeFirst()
                 else if (!out) Note(t('startFirst'), Tone.watch)
                 else ...[
                   FilledButton.icon(

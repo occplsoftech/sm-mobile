@@ -7,6 +7,7 @@ import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../device/place.dart';
 import '../i18n/texts.dart';
+import 'come_first.dart';
 import 'home_page.dart';
 import 'look.dart';
 import 'reasons.dart';
@@ -74,7 +75,7 @@ class CollectPage extends StatelessWidget {
   Widget build(BuildContext context) => Live(builder: (c, s) {
         final t = s.t, job = s.sync.waste?.job(jobId);
         if (job == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [const SendingState(), Note(t('jobNotYours'), Tone.watch)]));
-        final bins = s.sync.bins(job), done = bins.where((b) => b.done).length, finished = s.sync.finished(job);
+        final bins = s.sync.bins(job), done = bins.where((b) => b.done).length, finished = s.sync.finished(job), must = s.sync.mustCome;
         void scan({bool typed = false}) =>
             Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => ScanPage(jobId, typed: typed)));
         return Scaffold(
@@ -96,6 +97,7 @@ class CollectPage extends StatelessWidget {
                                 value: bins.isEmpty ? 0 : done / bins.length, minHeight: 8, color: Look.green, borderRadius: BorderRadius.circular(4))),
                       ]))),
               if (finished) Note(t(bins.any((b) => b.bin.bags > 0) ? 'schoolDone' : 'schoolDoneNoBags'), Tone.good, icon: Icons.check_circle_outline)
+              else if (must) const ComeFirst()
               else ...[
                 FilledButton.icon(
                     key: const Key('scan'), onPressed: scan, icon: const Icon(Icons.qr_code_scanner, size: 28), label: Text(t('scan'))),
@@ -125,7 +127,7 @@ class CollectPage extends StatelessWidget {
               ]),
               if (b.reason != null) Text(t.reason(b.reason!), style: const TextStyle(fontSize: 16)),
               if (v.refused != null) Note('${t('whyRefused')}\n${t.answer(v.refused!.error ?? '')}', Tone.bad),
-              if (!v.done && job.waiting)
+              if (!v.done && job.waiting && !s.sync.mustCome)
                 Align(alignment: Alignment.centerLeft,
                     child: TextButton(key: Key('missed-${b.id}'), onPressed: () => unawaited(_missed(c, s, job, v)), child: Text(t('couldNot')))),
               ])),

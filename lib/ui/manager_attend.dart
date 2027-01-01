@@ -22,7 +22,7 @@ String teamLine(Texts t, TeamDay d) => [
 
 String farText(Texts t, AttendMark m) {
   final far = m.metres!, from = m.place ?? t('hub');
-  return far < 1000 ? t('tMetres', far, from) : t('tKm', (far / 1000).toStringAsFixed(1), from);
+  return far < 1000 ? t('tMetres', far, from) : t('tKm', (far / 1000).toStringAsFixed(2), from);
 }
 
 /// The team on one day: first those the manager should look at.

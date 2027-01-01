@@ -8,6 +8,7 @@ import '../api/waste.dart';
 import '../data/sync.dart';
 import 'bin_page.dart';
 import 'collect_page.dart';
+import 'come_first.dart';
 import 'done_page.dart';
 import 'look.dart';
 import 'safe_page.dart';
@@ -130,6 +131,7 @@ class _ScanPageState extends State<ScanPage> {
         final t = s.t, job = s.sync.waste?.job(widget.jobId);
         final notes = [if (_error != null) Note(_error!, Tone.bad, icon: Icons.error_outline), if (_busy) Note(t('checking'), Tone.plain)];
         if (job == null) return Scaffold(appBar: AppBar(), body: Sheet(children: [Note(t('jobNotYours'), Tone.watch)]));
+        if (s.sync.mustCome) return const ComeFirstPage();
         if (_safe == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
         if (_safe == false) return SafePage(() => setState(() => _safe = true));
         if (_typed) {

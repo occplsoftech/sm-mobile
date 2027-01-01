@@ -99,16 +99,66 @@ void main() {
     expect(find.text('Came at 08:52'), findsOneWidget);
   });
 
-  testWidgets('the work is never held up: a tap on it opens it, and attendance stays one tap away', (w) async {
-    await begin(w);
+  for (final role in ['MAITRIN', 'DRIVER']) {
+    testWidgets('a $role starts no work before attendance is marked, and is told why', (w) async {
+      await begin(w, role: role);
+      expect(find.text('Mark your attendance first. Then you can start work.'), findsOneWidget);
+      expect(find.byKey(const Key('start')), findsNothing);
+      await tap(w, 'work'); // only shows what waits
+      expect(find.byKey(const Key('start')), findsNothing);
+      await tap(w, 'nav-schools');
+      await tap(w, 'trip-5');
+      expect(find.byKey(const Key('start')), findsNothing);
+      expect(find.byKey(const Key('unable')), findsNothing);
+      await tap(w, 'come-first');
+      server.online = false; // what is saved on the phone counts
+      await tap(w, 'mark');
+      await tap(w, 'go-on');
+      await tap(w, 'nav-today');
+      expect(find.byKey(const Key('start')), findsOneWidget);
+      server.online = true;
+      await w.runAsync(s.sync.run);
+      await settle(w);
+      expect(server.presses, hasLength(1));
+    });
+  }
+
+  testWidgets('a school of a trip under way, and a code to scan, wait for attendance too', (w) async {
+    await begin(w, role: 'DRIVER', set: (f) => f.departed = true);
+    expect(find.byKey(const Key('go')), findsNothing);
+    await tap(w, 'nav-schools');
+    await tap(w, 'trip-5');
+    await tap(w, 'stop-11');
+    expect(find.byKey(const Key('give')), findsNothing);
+    expect(find.byKey(const Key('not-served')), findsNothing);
+    expect(find.byKey(const Key('come-first')), findsOneWidget);
+  });
+
+  testWidgets('who was entered as absent is sent to the manager, not to the camera', (w) async {
+    await begin(w, set: (f) => f.todayState = 'ABSENT');
+    await tap(w, 'nav-schools');
+    await tap(w, 'trip-5');
+    expect(find.byKey(const Key('come-first')), findsNothing);
     expect(find.byKey(const Key('start')), findsNothing);
+    expect(find.text(texts['aAbsent']!.first), findsOneWidget);
+  });
+
+  for (final lang in Lang.values) {
+    testWidgets('the way to attendance fits on a small phone with large text, ${lang.name}', (w) async {
+      await begin(w, lang: lang, text: 1.6, size: const Size(320, 568), set: (f) => f.departed = true);
+      await tap(w, 'nav-schools');
+      await tap(w, 'trip-5');
+      await tap(w, 'stop-11');
+      expect(find.byKey(const Key('come-first')), findsOneWidget);
+      expect(w.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a cleaner may go on without attendance', (w) async {
+    await begin(w, role: 'CLEANER');
+    expect(find.textContaining('Mark your attendance first'), findsNothing);
     await tap(w, 'work');
-    expect(find.byKey(const Key('start')), findsOneWidget);
-    await w.ensureVisible(find.text('I have come'));
-    await w.pump();
-    await w.tap(find.text('I have come'));
-    await settle(w);
-    expect(find.byKey(const Key('face')), findsOneWidget);
+    expect(find.byKey(const Key('go')), findsOneWidget);
   });
 
   testWidgets('without network it is kept, shown at once, and sent later with the time of the press', (w) async {

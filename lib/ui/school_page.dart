@@ -7,6 +7,7 @@ import '../i18n/texts.dart';
 import 'confirm_page.dart';
 import 'counts.dart';
 import 'frame.dart';
+import 'girls_page.dart';
 import 'look.dart';
 import 'me_page.dart';
 import 'problem_page.dart';
@@ -56,6 +57,10 @@ class SchoolPage extends StatelessWidget {
                   number: '${desk.openReports}', label: t('cProblems'), onTap: () => s.go('problem')),
             ]),
             ..._pads(c, t, desk),
+            PickTile(
+                key: const Key('girls'), lead: const Dot(icon: Icons.groups, back: Look.purple), title: t('girls'),
+                sub: [desk.girls == null ? t('gNone') : t('gTotalNow', num3(desk.girls!.total)), if (desk.girlsWaiting != null) t('gWaits')].join('\n'),
+                onTap: () => unawaited(open<void>(c, const GirlsPage()))),
           ],
           ...testNote(s),
         ]);

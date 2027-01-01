@@ -62,8 +62,8 @@ List<MapPoint> wastePoints(Sync sync) {
   return (behind, ahead);
 }
 
-/// "450 m" or "1.6 km": as the crow flies, so not finer than ten metres.
-String farText(Texts t, double metres) {
-  final m = (metres / 10).round() * 10;
-  return m < 1000 ? t('mFar', m) : t('kmFar', (metres / 1000).toStringAsFixed(1));
+/// "450 m" or "115.76 km", as the crow flies. Metres only under a kilometre, and not finer than [step].
+String farText(Texts t, double metres, {int step = 10}) {
+  final m = (metres / step).round() * step;
+  return m < 1000 ? t('mFar', m) : t('kmFar', (metres / 1000).toStringAsFixed(2));
 }

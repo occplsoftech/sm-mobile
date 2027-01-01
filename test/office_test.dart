@@ -164,6 +164,63 @@ void main() {
       expect(find.text('Did you get this many pads?'), findsOneWidget);
     });
 
+    for (final role in ['PRINCIPAL', 'SCHOOL_STAFF']) {
+      testWidgets('a $role sends new numbers of girls, and sees that they wait', (w) async {
+        await begin(w, role);
+        expect(find.text('58 girls approved'), findsOneWidget);
+        await tap(w, 'girls');
+        expect(find.text('Class 8'), findsOneWidget);
+        await tap(w, 'girls-change');
+        await write(w, 'girls-9', '');
+        await tap(w, 'girls-send');
+        expect(office.sent, isEmpty);
+        expect(find.text(texts['between0']!.first.replaceAll('{x}', '2,000')), findsOneWidget);
+        await write(w, 'girls-9', '41');
+        office.refuse = (400, {'message': 'Invalid input', 'fieldErrors': {'girls': 'These are already the approved numbers'}});
+        await tap(w, 'girls-send');
+        expect(find.text('These are already the approved numbers.'), findsOneWidget);
+        await tap(w, 'girls-send');
+        expect(office.sent.single.$1, '/api/smart/my-school/counts');
+        expect(office.sent.single.$2, {'girls': {'8': 30, '9': 41}});
+        expect(find.text('Numbers sent'), findsOneWidget);
+        await tap(w, 'go-on');
+        expect(find.textContaining('Waiting for the officer'), findsOneWidget);
+        await tap(w, 'girls');
+        expect(find.text('41'), findsOneWidget);
+        expect(find.byKey(const Key('girls-change')), findsNothing);
+      });
+    }
+
+    testWidgets('only looks at the numbers of girls when the server does not let it change them', (w) async {
+      await begin(w, 'SCHOOL_STAFF', set: (o) => o.canPropose = false);
+      await tap(w, 'girls');
+      expect(find.text('30'), findsOneWidget);
+      expect(find.byKey(const Key('girls-change')), findsNothing);
+      expect(find.text('Only the principal can change the numbers.'), findsOneWidget);
+    });
+
+    for (final lang in Lang.values) {
+      testWidgets('the numbers of girls fit on a small phone with large text, ${lang.name}', (w) async {
+        await begin(w, 'PRINCIPAL', lang: lang, text: 1.6, size: const Size(320, 568));
+        await tap(w, 'girls');
+        expect(w.takeException(), isNull);
+        await tap(w, 'girls-change');
+        await write(w, 'girls-8', '');
+        await tap(w, 'girls-send');
+        expect(w.takeException(), isNull);
+      });
+    }
+
+    testWidgets('reads why the last numbers of girls were refused, and fills in the first ones', (w) async {
+      await begin(w, 'PRINCIPAL', set: (o) => o
+        ..approved = null
+        ..lastRejected = {'girls': {'8': 900}, 'total': 900, 'note': 'Class 8 looks too high'});
+      await tap(w, 'girls');
+      expect(find.textContaining('Class 8 looks too high'), findsOneWidget);
+      await tap(w, 'girls-change');
+      expect(find.byKey(const Key('girls-8')), findsOneWidget);
+    });
+
     testWidgets('reports a problem to the hub and reads the answer to an earlier one', (w) async {
       await begin(w, 'PRINCIPAL', set: (o) => o.problems = [
         {'id': 5, 'details': 'The waste was not collected.', 'reportedAt': '2026-12-20T04:00:00Z', 'status': 'CLOSED', 'closingNote': 'Collected on Monday'},
@@ -175,7 +232,7 @@ void main() {
       await write(w, 'details', 'The lid is off');
       await tap(w, 'send');
       expect(office.sent.single.$1, '/api/smart/my-school/problems');
-      expect(office.sent.single.$2, {'details': 'A dustbin is broken. The lid is off'});
+      expect(office.sent.single.$2, {'details': 'A sanitary bin is broken. The lid is off'});
       expect(find.text('The hub has your report'), findsOneWidget);
       await tap(w, 'go-on');
       await tap(w, 'pOther');
@@ -375,7 +432,7 @@ void main() {
       await tap(w, 'attend');
       expect(find.text('3 of 4 came'), findsOneWidget);
       expect(find.text('1 not yet'), findsOneWidget);
-      expect(find.text('09:41, 2.4 km from Test Hub'), findsOneWidget);
+      expect(find.text('09:41, 2.40 km from Test Hub'), findsOneWidget);
       double y(String name) => w.getTopLeft(find.text(name)).dy;
       expect(y('To look at') < y('Santosh Kamble') && y('Santosh Kamble') < y('Ganesh Patil') && y('Ganesh Patil') < y('Everyone') && y('Everyone') < y('Sunita Shinde'), isTrue);
     });

@@ -152,6 +152,12 @@ class Sync extends ChangeNotifier {
     return WorkDay(day, attend!.day(day), _start(day), _end(day));
   }
 
+  /// A driver or Maitrin works only after marking attendance; a mark that waits to be sent counts. Never true for who cannot mark it.
+  bool get mustCome {
+    final day = hasTrips ? workDay() : null;
+    return day != null && day.start == null && day.end == null;
+  }
+
   /// The last day without an end, unless that end only waits to be sent.
   String? get forgotten => attend?.forgot == null || _end(attend!.forgot!) != null || attend!.forgot == workDay()?.day ? null : attend!.forgot;
 
